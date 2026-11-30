@@ -17,7 +17,10 @@ async function main() {
       assert.deepEqual(q.status, {notIn:['DRAFT','FAILED_CREATE','CANCELLED']});
       assert.ok(Array.isArray(q.OR) && q.OR.length > 0);
     }
-    assert.deepEqual(queries[0].order, {tenantId:'tenant',OR:[{externalOrderId:'order'},{orderNumber:'order'}]});
+    assert.deepEqual(queries[0].AND, [{OR:[{order:{tenantId:'tenant',OR:[{externalOrderId:'order'},{orderNumber:'order'}]}},{metadata:{path:['vpSubmission','reference'],equals:'order'}}]}]);
+    await findViettelWebhookShipments('tenant', {orderId:'order-R2',shipmentCode:'EPK-new'});
+    assert.ok(JSON.stringify(queries[2].AND).includes('order-R2'));
+    assert.ok(JSON.stringify(queries[2].OR).includes('EPK-new'));
     assert.equal(queries[1].order, undefined);
     console.log('PASS: webhook repository tenant, account, cancellation and identity guards');
   } finally { prisma.shipment.findMany=original; }

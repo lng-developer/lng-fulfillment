@@ -491,3 +491,42 @@ test("matches dotted declarations to canonical VP codes without accepting ambigu
   }
   assert.throws(() => mapShipment(input, config, { ...result, code: "392640009" }));
 });
+
+test("VP replacement keeps original orderId and recovers the same reference without another POST", async () => {
+  const input = { ...viettelPostShipmentInput, metadata: { ...viettelPostShipmentInput.metadata, vpOrderReference: "order-reference-1-R2" } };
+  const context = { tenantId: "tenant-1", credentials: { source: "tenantCredential" as const, payload: {
+    clientId: "test", clientSecret: "test", lineShipId: "line", liveEnabled: true,
+    authUrl: "https://auth-staging.logistek.com.vn", orderUrl: "https://order-staging.logistek.com.vn",
+    shipFromFirstName: "Test", shipFromLastName: "Sender", shipFromPhoneNumber: "0987654321",
+    shipFromAddress1: "Warehouse", shipFromCountry: "VN", shipFromState: "Ha Noi", shipFromCity: "Ha Noi", shipFromZipCode: "100000",
+  } } };
+  const old = { id: "old", orderId: input.externalOrderId, orderReferenceId: input.externalOrderId, status: 7, shipmentCode: "EPK-old" };
+  const replacement = { id: "new", orderId: input.externalOrderId, orderReferenceId: input.metadata.vpOrderReference, status: 0, shipmentCode: "EPK-new" };
+  let posts = 0;
+  let rows = [old];
+  let detailStatus = 0;
+  const adapter = createViettelPostAdapter({ fetchImpl: async (url, init) => {
+    if (String(url).includes("connect/token")) return Response.json({ access_token: "mock" });
+    if (String(url).includes("shipment?")) return Response.json({ totalCount: rows.length, items: rows });
+    if (String(url).endsWith("/old")) return Response.json(old);
+    if (String(url).endsWith("/new")) return Response.json({ ...replacement, status: detailStatus });
+    if (String(url).includes("get-merchandise")) return Response.json({ items: [{ id: "m", code: "6109100004", parentCode: "HTS-61", name: "Cotton" }] });
+    if (init?.method === "POST") {
+      posts++; const payload = JSON.parse(String(init.body));
+      assert.equal(payload.orderId, input.externalOrderId);
+      assert.equal(payload.orderReferenceId, "order-reference-1-R2");
+      rows = [old, replacement];
+      throw new Error("Timeout after carrier accepted request");
+    }
+    throw new Error("Unexpected request");
+  } });
+  await assert.rejects(() => adapter.createShipment(input, context));
+  const result = await adapter.createShipment(input, context);
+  assert.equal(result.carrierShipmentId, "new"); assert.equal(posts, 1);
+  assert.equal(result.metadata?.safe?.recoveredSubmission, true);
+  detailStatus = 7; await assert.rejects(() => adapter.createShipment(input, context));
+  detailStatus = 0;
+  rows = [replacement, replacement]; await assert.rejects(() => adapter.createShipment(input, context));
+  rows = [{ ...old, status: 0 }]; await assert.rejects(() => adapter.createShipment(input, context));
+  assert.equal(posts, 1);
+});

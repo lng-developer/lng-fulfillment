@@ -165,7 +165,7 @@ export function ShipmentDetailPanel({
   }, [handleClose, shipmentId]);
 
   const canShowExecute =
-    shipment && can.executeShipment(role) && EXECUTABLE_STATUSES.has(shipment.status);
+    shipment && carrierCode !== "VIETTEL_POST" && can.executeShipment(role) && EXECUTABLE_STATUSES.has(shipment.status);
   const hasTrackingLookup = Boolean(
     shipment?.carrierCode &&
       (shipment.carrierShipmentId ||
@@ -182,14 +182,7 @@ export function ShipmentDetailPanel({
   const carrierInfo = getCarrierInfo(shipment?.carrierCode);
   const trackingUrl = shipment?.trackingNumber ? getTrackingUrl(shipment.trackingNumber) : null;
 
-  function updateCarrierOption(key: keyof ShipOrderOptions, value: string) {
-    setCarrierOptions((current) => ({
-      ...current,
-      [key]: key === "hsCode" ? value : (value === "" ? undefined : Number(value)),
-    }));
-    setPreflight(null);
-    setShowLiveConfirmation(false);
-  }
+
 
   async function syncTracking() {
     if (!shipment || !canSyncTracking) {
@@ -337,6 +330,7 @@ export function ShipmentDetailPanel({
                     </div>
                   ) : null}
 
+                  {shipment.vpSubmission && <p className="text-xs text-indigo-700">Lần gửi VP {shipment.vpSubmission.attempt} · Mã tham chiếu: {shipment.vpSubmission.reference}</p>}
                   {shipment.carrierShipmentId && shipment.carrierShipmentId !== shipment.trackingNumber ? (
                     <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
                       <span className="text-slate-500 font-medium">Mã vận đơn đối tác</span>
@@ -450,6 +444,7 @@ export function ShipmentDetailPanel({
               </PanelSection>
 
               {/* Chỉ hiển thị Preflight & Execute khi đơn ở trạng thái DRAFT hoặc FAILED_CREATE */}
+              {shipment && carrierCode === "VIETTEL_POST" && EXECUTABLE_STATUSES.has(shipment.status) && can.executeShipment(role) && <p className="text-xs text-indigo-700">Gửi lại VP từ trang <a href="/orders" className="underline">Đơn hàng</a> để giữ đúng mã lần gửi và tránh tạo trùng. Mã đơn: {shipment.externalOrderId}</p>}
               {canShowExecute ? (
                 <>
                   <PanelSection icon={<ShieldCheck className="h-4 w-4" />} title="Kiểm tra Preflight">
@@ -471,35 +466,6 @@ export function ShipmentDetailPanel({
                           <option value="VIETTEL_POST">Viettel Post</option>
                         </select>
                       </label>
-                      {carrierCode === "VIETTEL_POST" ? (
-                        <div className="grid gap-2.5 rounded-lg border border-slate-200 p-3 bg-slate-50/50">
-                          <p className="text-xs font-semibold text-slate-800">Thông số kiện hàng (Viettel Post)</p>
-                          <div className="grid grid-cols-2 gap-2">
-                            {(["weight", "length", "width", "height"] as const).map((field) => (
-                              <label className="grid gap-1 text-[11px] text-slate-500" key={field}>
-                                {field} {field === "weight" ? "(kg)" : "(cm)"}
-                                <input
-                                  aria-label={`Viettel Post ${field}`}
-                                  className="h-8 rounded border border-slate-200 bg-white px-2"
-                                  min="0"
-                                  onChange={(event) => updateCarrierOption(field, event.target.value)}
-                                  type="number"
-                                  value={carrierOptions[field] ?? ""}
-                                />
-                              </label>
-                            ))}
-                          </div>
-                          <label className="grid gap-1 text-[11px] text-slate-500">
-                            HS Code
-                            <input
-                              aria-label="Viettel Post HS code"
-                              className="h-8 rounded border border-slate-200 bg-white px-2 font-mono"
-                              onChange={(event) => updateCarrierOption("hsCode", event.target.value)}
-                              value={carrierOptions.hsCode ?? ""}
-                            />
-                          </label>
-                        </div>
-                      ) : null}
                       <PreflightChecker carrierCode={carrierCode} options={carrierOptions} shipmentId={shipment.id} onResult={setPreflight} />
                     </div>
                   </PanelSection>

@@ -315,6 +315,7 @@ export function OrderDetailDrawer({
                             <p className="truncate font-mono text-[10px] font-semibold text-[var(--text-primary)]">
                               {shipment.id}
                             </p>
+                            {shipment.vpSubmission && <span className="text-xs">Lần {shipment.vpSubmission.attempt} · {shipment.vpSubmission.reference}</span>}
                             <StatusBadge status={shipment.status} />
                           </div>
                           <p className="mt-1 text-[10px] text-[var(--text-muted)]">

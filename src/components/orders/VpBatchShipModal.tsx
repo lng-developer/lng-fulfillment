@@ -429,6 +429,7 @@ export function VpBatchShipModal({
                           onClick={() => setSelectedId(order.id)}
                         >
                           {order.orderNumber || order.externalOrderId}
+                          {rows[order.id]?.detail?.vpSubmission && <span className="block text-xs font-normal text-slate-500">Lần {rows[order.id].detail!.vpSubmission!.attempt} · {rows[order.id].detail!.vpSubmission!.reference}</span>}
                         </button>
                       </td>
                       {([ ["weight"], ["length", "width", "height"] ] as const).map((keys) => (

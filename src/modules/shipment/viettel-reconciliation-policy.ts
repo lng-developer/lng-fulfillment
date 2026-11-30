@@ -43,3 +43,13 @@ export function selectVpReplacement(externalOrderId: string, accountId: string, 
         return null;
     return { candidate, verified };
 }
+
+export function selectReservedVpReplacement(submission: { reference: string; carrierAccountId: string }, accountId: string, local: ReconcileShipment[], remote: VpRemoteShipment[]) {
+    if (submission.carrierAccountId !== accountId) return null;
+    if (local.some(s => s.status !== 'CANCELLED' && (s.carrierShipmentId || s.trackingNumber || !['DRAFT', 'FAILED_CREATE'].includes(s.status)))) return null;
+    const matches = remote.filter(r => r.orderReferenceId === submission.reference);
+    if (matches.length !== 1 || ![0, 1, 2, 3, 7].includes(matches[0].status)) return null;
+    if (local.some(s => matchesViettelShipment(s, matches[0]))) return null;
+    if (remote.some(r => r.id !== matches[0].id && r.status !== 7)) return null;
+    return { candidate: matches[0], verified: [] as Array<{ shipmentId: string; status: 'EXCEPTION' | 'CANCELLED' }> };
+}

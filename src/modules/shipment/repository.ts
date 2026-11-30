@@ -1,3 +1,4 @@
+import { readVpSubmission } from "@/shared/vp-submission";
 import { getShipmentIssue } from "@/shared/shipment-issue";
 import {
   normalizeFulfillmentSearch,
@@ -671,12 +672,13 @@ export async function resetCancelledOrderRecords(input: {
   actorType: AuditActorType;
   actorId?: string;
 }) {
+  const orderMetadata = input.order.metadata && typeof input.order.metadata === "object" && !Array.isArray(input.order.metadata) ? input.order.metadata : {};
   return prisma.$transaction(async (tx) => {
     const conflict = () => new AppError("CONFLICT", "Đơn hoặc vận đơn đã thay đổi. Vui lòng tải lại và xác minh lại.", 409);
     const orderUpdate = await tx.order.updateMany({
       where: { id: input.order.id, tenantId: input.tenantId,
         status: input.order.status, updatedAt: input.order.updatedAt },
-      data: { status: "FULFILLED" },
+      data: { status: "FULFILLED", ...(orderMetadata?.vpSubmissionInFlight ? { metadata: { ...orderMetadata, vpSubmissionInFlight: false } as Prisma.InputJsonObject } : {}) },
     });
     if (orderUpdate.count !== 1) throw conflict();
     const current = await tx.shipment.findMany({ where: { tenantId: input.tenantId, orderId: input.order.id },
@@ -771,6 +773,7 @@ export async function listShipments(
     status: row.status,
     carrierCode: row.carrierCode,
     carrierIssue: getShipmentIssue(row),
+    vpSubmission: readVpSubmission(row.metadata),
     carrierName: getFinalMileCarrier(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS" : row.carrierCode),
     shippingMethod: getShippingMethod(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard"),
     carrierAccountId: row.carrierAccountId,
@@ -1368,6 +1371,7 @@ function toShipmentDetail(row: {
     status: row.status,
     carrierCode: row.carrierCode,
     carrierIssue: getShipmentIssue(row),
+    vpSubmission: readVpSubmission(row.metadata),
     carrierName: getFinalMileCarrier(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS" : row.carrierCode),
     shippingMethod: getShippingMethod(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard"),
     carrierAccountId: row.carrierAccountId,

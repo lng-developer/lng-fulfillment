@@ -1,3 +1,5 @@
+import { verifyVpResetClaim } from "./vp-reset-claim";
+import { reserveVpSubmission, finishVpSubmission } from "./vp-submission-repository";
 import { applyVpDeclarations } from "@/modules/vp-merchandise";
 import { reconcileVpReplacements } from "./viettel-reconciliation";
 import type { Prisma } from "@prisma/client";
@@ -54,6 +56,7 @@ import {
   createViettelPostShipmentForOrder,
 } from "./repository";
 import {
+  lookupViettelPostOrderShipments,
   normalizeViettelPostTrackingNumber,
   resolveViettelPostOrderUrl,
   normalizeTrackingStatus,
@@ -480,7 +483,8 @@ export async function shipOrderWithViettelPost(
     itemCount: carrierInput.items.length,
   });
 
-  await claimOrderForShipping(tenantId, order.id, order.status);
+  const submission = await reserveVpSubmission(tenantId, order.id, runtimeCredentials.carrierAccountId!);
+  carrierInput.metadata = { ...carrierInput.metadata, vpOrderReference: submission.reference };
   let carrierResult;
   try {
     carrierResult = await adapter.createShipment(carrierInput, {
@@ -509,11 +513,11 @@ export async function shipOrderWithViettelPost(
       })),
       carrierCode: "VIETTEL_POST",
       carrierAccountId: runtimeCredentials.carrierAccountId ?? null,
-      metadata: buildCarrierFailureMetadata(
+      metadata: { vpSubmission: submission, ...buildCarrierFailureMetadata(
         "VIETTEL_POST",
         appError,
         input.environment,
-      ),
+      ) },
       actorType: actor.actorType,
       actorId: actor.actorId,
     });
@@ -533,7 +537,7 @@ export async function shipOrderWithViettelPost(
       });
     }
 
-    await releaseFailedShippingClaim(tenantId, order.id, order.status);
+    await finishVpSubmission(tenantId, order.id, submission.reference, order.status as "READY_TO_SHIP" | "FULFILLED");
     throw appError;
   }
 
@@ -556,18 +560,19 @@ export async function shipOrderWithViettelPost(
     carrierShipmentId: carrierResult.carrierShipmentId,
     trackingNumber: carrierResult.trackingNumber ?? null,
     labelUrl: carrierResult.labelUrl ?? null,
-    metadata: carrierResult.metadata?.safe
+    metadata: { vpSubmission: submission, ...(carrierResult.metadata?.safe
       ? {
           carrier: {
             ...carrierResult.metadata.safe,
             environmentMode: input.environment,
           },
         }
-      : undefined,
+      : {}) },
     actorType: actor.actorType,
     actorId: actor.actorId,
   });
 
+  await finishVpSubmission(tenantId, order.id, submission.reference);
   const portalTrackingSync = await sendPortalTrackingUpdate({
     orderId: order.externalOrderId,
     tracking: successStatus === "EXCEPTION" ? null : shipment.trackingNumber,
@@ -855,6 +860,10 @@ export async function resetCancelledOrder(
   if (!RESETTABLE_ORDER_STATUSES.includes(order.status as never)) {
     throw new AppError("CONFLICT", "Đơn không ở trạng thái cho phép reset để gửi lại.", 409);
   }
+  await verifyVpResetClaim(order.metadata, async accountId => {
+    const credentials = await resolveCarrierRuntimeCredentials(tenantId, "VIETTEL_POST", accountId);
+    return lookupViettelPostOrderShipments({ tenantId, credentials }, order.externalOrderId, fetch, true);
+  }, Date.now(), order.shipments.flatMap(s => s.carrierShipmentId ? [s.carrierShipmentId] : []));
   const verified = await verifyResetShipments(order.shipments, oldCarrierAccountId, async (shipment, accountId) => {
     const carrierCode = normalizeCarrierCode(shipment.carrierCode!);
     const credentials = await resolveCarrierRuntimeCredentials(tenantId, carrierCode, accountId);
@@ -956,6 +965,9 @@ export async function executeShipment(
   input: ExecuteShipmentInput,
   actor: ShipmentActor,
 ): Promise<ExecuteShipmentResult> {
+  if (normalizeCarrierCode(input.carrierCode) === "VIETTEL_POST") {
+    throw new AppError("CONFLICT", "Gửi VP từ trang Đơn hàng để xác minh hủy, giữ mã lần gửi và tránh tạo trùng.", 409);
+  }
   const timing = createSafeTimingLogger("executeShipment", {
     shipmentId,
     carrierCode: input.carrierCode,

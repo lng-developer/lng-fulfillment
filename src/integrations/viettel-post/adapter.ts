@@ -60,8 +60,14 @@ export function createViettelPostAdapter(
     async createShipment(input, context) {
       await assertCanCreateShipment(input, context);
       const config = getConfig(context);
-      const fetchImpl = options.fetchImpl ?? fetch;
+      const transport = options.fetchImpl ?? fetch;
+      const deadline = AbortSignal.timeout(120_000);
+      const fetchImpl: typeof fetch = (url, init) => transport(url, { ...init, signal: init?.signal ? AbortSignal.any([deadline, init.signal]) : deadline });
       const token = await requestAccessToken(config, fetchImpl, tokenCache);
+      if (stringValue(input.metadata?.vpOrderReference)) {
+        const existing = await reconcileVpSubmission(input, context, config, token, fetchImpl);
+        if (existing) return existing;
+      }
       const merchandise = await resolveViettelPostMerchandise(input, config, token, fetchImpl);
       const url = resolveViettelPostOrderUrl(config.orderUrl, "/api/partner/order/shipment");
       const shipmentPayload = mapShipment(input, config, merchandise);
@@ -74,6 +80,7 @@ export function createViettelPostAdapter(
           "content-type": "application/json",
         }),
         body: JSON.stringify(shipmentPayload),
+        signal: AbortSignal.timeout(30_000),
       });
 
       if (!response.ok) {
@@ -618,7 +625,7 @@ export function mapShipment(
     lineCode,
     lineShipId,
     orderId: orderRef,
-    orderReferenceId: orderRef,
+    orderReferenceId: stringValue(input.metadata?.vpOrderReference) ?? orderRef,
     hsCode,
     merchandise,
     parcel: {
@@ -859,13 +866,14 @@ function notSupported(message: string) {
 
 export type VpRemoteShipment = {
   id: string; orderId: string; shipmentCode: string; status: number;
-  trackingNumber: string | null; labelUrl: string | null; dateCreate: string;
+  trackingNumber: string | null; labelUrl: string | null; dateCreate: string; orderReferenceId?: string;
 };
 
 export async function lookupViettelPostOrderShipments(
   context: CarrierAdapterContext,
   externalOrderId: string | undefined,
   fetchImpl: typeof fetch = fetch,
+  includeReferences = false,
 ): Promise<VpRemoteShipment[]> {
   const config = getConfig(context);
   const boundedFetch: typeof fetch = (url, init) => fetchImpl(url, { ...init, signal: AbortSignal.timeout(15_000) });
@@ -888,7 +896,15 @@ export async function lookupViettelPostOrderShipments(
       const id = stringValue(raw.id);
       const code = stringValue(raw.vtpOrderNumber) ?? stringValue(raw.shipmentCode);
       if (!id || !code || typeof raw.status !== "number") throw carrierError("REMOTE_REJECTED", "Incomplete VP shipment identity.", false, 502);
-      records.push({ id, orderId, shipmentCode: code, status: raw.status,
+      let orderReferenceId = stringValue(raw.orderReferenceId);
+      if (includeReferences) {
+        const detailResponse = await boundedFetch(resolveViettelPostOrderUrl(config.orderUrl, `/api/partner/order/shipment/${encodeURIComponent(id)}`), { headers: { authorization: `Bearer ${token}` } });
+        const detailBody = await readJson(detailResponse);
+        const detail = isRecord(detailBody) && isRecord(detailBody.data) ? detailBody.data : detailBody;
+        if (!detailResponse.ok || !isRecord(detail) || detail.id !== id || detail.orderId !== orderId || detail.status !== raw.status) throw carrierError("REMOTE_REJECTED", "Cannot verify VP submission reference.", false, 502);
+        orderReferenceId = stringValue(detail.orderReferenceId);
+      }
+      records.push({ id, orderId, orderReferenceId, shipmentCode: code, status: raw.status,
         trackingNumber: normalizeViettelPostTrackingNumber(stringValue(raw.trackingCode) ?? stringValue(raw.trackingNumber)) ?? null,
         labelUrl: stringValue(raw.labelUrl) ?? stringValue(raw.labelUrlVTP) ?? null,
         dateCreate: stringValue(raw.dateCreate) ?? "" });
@@ -903,4 +919,25 @@ export async function lookupViettelPostOrderShipments(
     if (data.items.length < 50) return records;
   }
   throw carrierError("REMOTE_REJECTED", "VP lookup exceeds safe pagination limit.", false, 502);
+}
+
+async function reconcileVpSubmission(input: CreateCarrierShipmentInput, context: CarrierAdapterContext, config: ViettelPostConfig, token: string, fetchImpl: typeof fetch): Promise<CreateCarrierShipmentResult | null> {
+  const orderId = stringValue(input.externalOrderId) ?? input.orderId;
+  const reference = stringValue(input.metadata?.vpOrderReference)!;
+  const remote = await lookupViettelPostOrderShipments(context, orderId, fetchImpl);
+  let found: CreateCarrierShipmentResult | null = null;
+  for (const candidate of remote) {
+    const response = await fetchImpl(resolveViettelPostOrderUrl(config.orderUrl, `/api/partner/order/shipment/${encodeURIComponent(candidate.id)}`), {
+      headers: { authorization: `Bearer ${token}`, accept: "application/json" }, signal: AbortSignal.timeout(15_000),
+    });
+    const body = await readJson(response);
+    const data = isRecord(body) && isRecord(body.data) ? body.data : body;
+    if (!response.ok || !isRecord(data) || data.id !== candidate.id || data.orderId !== orderId) throw carrierError("TEMPORARY_UNAVAILABLE", "Không xác minh được mã lần gửi VP. Chưa tạo vận đơn mới.", true, 502);
+    const remoteReference = stringValue(data.orderReferenceId);
+    if (candidate.status === 7 && data.status === 7 && remoteReference !== reference) continue;
+    if (remoteReference !== reference || data.status !== candidate.status || ![0, 1, 2, 3].includes(candidate.status) || found) throw carrierError("VALIDATION_FAILED", "VP có vận đơn cần đối soát. Không tự tạo thêm hoặc đổi mã lần gửi.", false, 409);
+    found = normalizeCreateResponse(body);
+    found.metadata = { ...found.metadata, safe: { ...found.metadata?.safe, creationVerified: true, recoveredSubmission: true } };
+  }
+  return found;
 }

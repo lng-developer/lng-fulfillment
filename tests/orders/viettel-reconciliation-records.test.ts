@@ -49,6 +49,17 @@ async function main() {
         assert.equal(writes.find(w => w.kind === 'order')!.data.status, 'IN_PROCESSING');
         assert.ok(writes.some(w => w.kind === 'audit'));
         writes = [];
+        const submission = { reference: 'external-R2', attempt: 2, carrierAccountId: 'acc2' };
+        input.order.metadata = { vpSubmission: submission, vpSubmissionInFlight: true, vpSubmissionStartedAt: new Date(0).toISOString() };
+        input.selection.candidate.orderReferenceId = 'external-R2';
+        await saveVpReplacement(input);
+        assert.deepEqual((writes.find(w => w.kind === 'new')!.data.metadata as Record<string, unknown>).vpSubmission, submission);
+        assert.equal((writes.find(w => w.kind === 'order')!.data.metadata as Record<string, unknown>).vpSubmissionInFlight, false);
+        writes = [];
+        input.selection.candidate.orderReferenceId = 'wrong';
+        await assert.rejects(saveVpReplacement(input), /reserved submission/);
+        assert.equal(writes.length, 0);
+        input.selection.candidate.orderReferenceId = 'external-R2';
         changed = true;
         await assert.rejects(saveVpReplacement(input), /changed/);
         assert.equal(writes.length, 0);

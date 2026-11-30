@@ -12,7 +12,10 @@ export function findViettelWebhookShipments(tenantId: string, event: ViettelWebh
     where: {
       tenantId, carrierCode: "VIETTEL_POST", carrierAccountId: { not: null },
       status: { notIn: ["DRAFT", "FAILED_CREATE", "CANCELLED"] },
-      ...(event.orderId ? { order: { tenantId, OR: [{ externalOrderId: event.orderId }, { orderNumber: event.orderId }] } } : {}),
+      ...(event.orderId ? { AND: [{ OR: [
+        { order: { tenantId, OR: [{ externalOrderId: event.orderId }, { orderNumber: event.orderId }] } },
+        { metadata: { path: ["vpSubmission", "reference"], equals: event.orderId } },
+      ] }] } : {}),
       ...(identityFilters.length ? { OR: identityFilters } : {}),
     },
     select: { id: true, carrierShipmentId: true, trackingNumber: true, metadata: true },

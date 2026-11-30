@@ -1,3 +1,4 @@
+import type { VpSubmission } from "@/shared/vp-submission";
 export type ApiSuccess<TData, TMeta = Record<string, unknown>> = {
   success: true;
   data: TData;
@@ -37,6 +38,7 @@ export type ShipmentStatus =
   | "UNKNOWN";
 
 export type ShipmentListItem = {
+  vpSubmission?: VpSubmission | null;
   carrierIssue?: string | null;
   history?: ShipmentListItem[];
   id: string;

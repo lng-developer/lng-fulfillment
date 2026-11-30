@@ -303,6 +303,7 @@ export function ShipOrderModal({
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 Kiểm tra thông số đóng gói và xác nhận tạo nhãn in với hãng vận chuyển.
+                {carrierCode === "VIETTEL_POST" && detail?.vpSubmission && <span className="mt-1 block font-medium text-indigo-700">Lần gửi VP {detail.vpSubmission.attempt} · Mã tham chiếu: {detail.vpSubmission.reference}. Giữ nguyên mã đơn gốc; vận đơn cũ nằm trong lịch sử.</span>}
               </p>
             </div>
           </div>
@@ -730,7 +731,7 @@ export function ShipOrderModal({
                 ? "Đang gửi đơn sang Viettel Post..."
                 : "Đang tạo vận đơn & nhãn..."
               : carrierCode === "VIETTEL_POST"
-                ? "Tạo vận đơn Viettel Post"
+                ? (detail?.vpSubmission && detail.vpSubmission.attempt > 1 ? "Gửi lại Viettel Post" : "Tạo vận đơn Viettel Post")
                 : "Xác nhận đóng hàng & Lấy nhãn"}
           </Button>
         </div>

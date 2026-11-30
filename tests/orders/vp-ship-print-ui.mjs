@@ -5,7 +5,7 @@ const bundle = await build({
   stdin: {
     contents: `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import{VpBatchShipModal}from'./src/components/orders/VpBatchShipModal';import{ShipOrderModal}from'./src/components/orders/ShipOrderModal';import{useVpShipping,VpShippingProgress}from'./src/components/orders/VpShippingProgress';
 const orders=['a','b','c'].map(id=>({id,externalOrderId:id,recipientName:'Test',totalQuantity:1,status:'READY_TO_SHIP',destinationCountry:'US'}));
-function App(){const[modal,setModal]=useState('batch');const flow=useVpShipping(()=>{});return <><button onClick={()=>setModal('batch')}>Batch</button><button onClick={()=>setModal('single')}>Single</button>{modal==='batch'&&<VpBatchShipModal initialDetails={{a:{recipientPhone:'+12107284548',items:[{id:'ia',sku:'SKU-a',name:'Wooden ornament',quantity:1}]}}} orders={orders} onClose={()=>setModal('')} onSubmit={(input,auto,mode)=>{setModal('');void flow.start(input,auto,mode);}}/>}{modal==='single'&&<ShipOrderModal order={orders[0]} detail={{recipientPhone:'+12107284548',items:[{id:'ia',sku:'SKU-a',name:'Wooden ornament',quantity:1}]}} onClose={()=>setModal('')} onSubmit={input=>{setModal('');void flow.start([{orderId:'single',orderNumber:'Single',options:input.options,environment:input.environment,carrierAccountId:input.carrierAccountId}],input.autoPrint,input.labelMode);}}/>}<VpShippingProgress flow={flow}/></>};createRoot(document.getElementById('root')).render(<App/>);`,
+function App(){const[modal,setModal]=useState('batch');const flow=useVpShipping(()=>{});return <><button onClick={()=>setModal('batch')}>Batch</button><button onClick={()=>setModal('single')}>Single</button>{modal==='batch'&&<VpBatchShipModal initialDetails={{a:{vpSubmission:{reference:'a-R2',attempt:2,carrierAccountId:'acc2'},recipientPhone:'+12107284548',items:[{id:'ia',sku:'SKU-a',name:'Wooden ornament',quantity:1}]}}} orders={orders} onClose={()=>setModal('')} onSubmit={(input,auto,mode)=>{setModal('');void flow.start(input,auto,mode);}}/>}{modal==='single'&&<ShipOrderModal order={orders[0]} detail={{vpSubmission:{reference:'a-R2',attempt:2,carrierAccountId:'acc2'},recipientPhone:'+12107284548',items:[{id:'ia',sku:'SKU-a',name:'Wooden ornament',quantity:1}]}} onClose={()=>setModal('')} onSubmit={input=>{setModal('');void flow.start([{orderId:'single',orderNumber:'Single',options:input.options,environment:input.environment,carrierAccountId:input.carrierAccountId}],input.autoPrint,input.labelMode);}}/>}<VpShippingProgress flow={flow}/></>};createRoot(document.getElementById('root')).render(<App/>);`,
     resolveDir: process.cwd(),
     loader: "tsx",
   },
@@ -84,6 +84,7 @@ try {
     "b",
     "c",
   ]);
+  await page.getByText(/a-R2/).waitFor();
   await page.evaluate(() => window.releaseDetails());
   await batch.getByRole("heading", { level: 2 }).click();
   assert.equal(await batch.count(), 1);
@@ -178,8 +179,9 @@ try {
   );
   assert.equal(await page.evaluate(() => window.sent.length), 2);
   await page.getByRole("button", { name: "Single", exact: true }).click();
+  await page.getByText(/a-R2/).waitFor();
   await page
-    .getByRole("button", { name: "Tạo vận đơn Viettel Post", exact: true })
+    .getByRole("button", { name: "Gửi lại Viettel Post", exact: true })
     .click();
   await page.waitForFunction(() => window.printRequests.length === 2);
   data = await page.evaluate(() => ({
@@ -196,6 +198,7 @@ try {
   ]);
   assert.deepEqual(data.prints[1].shipmentIds, ["s-single"]);
   await page.getByRole("button", { name: "Single", exact: true }).click();
+  await page.getByText(/a-R2/).waitFor();
   await page.getByRole("dialog").dispatchEvent("mousedown");
   assert.equal(await page.getByRole("dialog").count(), 0);
   await page.evaluate(() => {

@@ -65,7 +65,7 @@ export function ResetOrderModal({
 
         <div className="grid gap-3 px-4 py-4">
           <div className="rounded-sm border border-[var(--border)] bg-[var(--bg-surface2)] p-3 text-xs text-[var(--text-secondary)]">
-            Hãy hủy vận đơn trên hãng trước. Hệ thống chỉ kiểm tra việc hủy, giữ lịch sử và dừng job tự động cũ. Sau reset, chọn tài khoản mới ở bước Ship; hệ thống không tự gửi lại.
+            Hãy hủy vận đơn trên hãng trước. Hệ thống chỉ kiểm tra việc hủy, giữ lịch sử và dừng job tự động cũ. Sau reset, chọn tài khoản mới ở bước Ship; hệ thống không tự gửi lại. Lần gửi VP tiếp theo dùng mã tham chiếu mới (-R2, -R3…), giữ nguyên mã đơn gốc và lịch sử vận đơn.
           </div>
           <label className="grid gap-1 text-xs text-[var(--text-primary)]">
             Tài khoản cũ dùng để xác minh (không phải tài khoản gửi lại)

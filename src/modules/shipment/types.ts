@@ -1,3 +1,4 @@
+import type { VpSubmission } from "@/shared/vp-submission";
 import type { VpDeclaration } from "@/shared/vp-declarations";
 import type {
   AuditActorType,
@@ -55,6 +56,7 @@ export type ShipmentListQuery = {
 };
 
 export type ShipmentListItem = {
+  vpSubmission?: VpSubmission | null;
   carrierIssue?: string | null;
   history?: ShipmentListItem[];
   id: string;
@@ -78,6 +80,7 @@ export type ShipmentListItem = {
 };
 
 export type ShipmentDetail = {
+  vpSubmission?: VpSubmission | null;
   carrierIssue?: string | null;
   id: string;
   tenantId: string;

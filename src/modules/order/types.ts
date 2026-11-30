@@ -1,3 +1,4 @@
+import type { VpSubmission } from "@/shared/vp-submission";
 import type {
   AutoShipmentJobStatus,
   OrderSourceChannel,
@@ -187,6 +188,7 @@ export type OrderListItem = {
 };
 
 export type OrderDetail = {
+  vpSubmission?: VpSubmission;
   id: string;
   externalOrderId: string;
   orderNumber: string | null;
@@ -255,6 +257,7 @@ export type PortalPersonSummary = {
 };
 
 export type OrderDetailShipment = {
+  vpSubmission?: VpSubmission | null;
   id: string;
   carrierAccountId?: string | null;
   issue?: string | null;

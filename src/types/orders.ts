@@ -1,3 +1,4 @@
+import type { VpSubmission } from "@/shared/vp-submission";
 import type { VpDeclaration } from "@/shared/vp-declarations";
 export type ApiSuccess<TData, TMeta = Record<string, unknown>> = {
   success: true;
@@ -313,6 +314,7 @@ export type SafeJsonSummary = {
 };
 
 export type OrderDetail = {
+  vpSubmission?: VpSubmission;
   id: string;
   externalOrderId: string;
   orderNumber: string | null;
@@ -371,6 +373,7 @@ export type PortalPersonSummary = {
 };
 
 export type ShipmentListItem = {
+  vpSubmission?: VpSubmission | null;
   id: string;
   orderId: string;
   orderNumber: string | null;

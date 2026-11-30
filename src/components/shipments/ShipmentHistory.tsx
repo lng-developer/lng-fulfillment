@@ -13,6 +13,7 @@ export function ShipmentHistory({ shipments, onSelect }: { shipments: ShipmentLi
       {shipments.map(shipment => <li key={shipment.id} className="flex flex-wrap items-center gap-3 rounded-md border border-slate-200 bg-white p-3 text-xs">
         <span className="font-mono font-semibold">{shipment.carrierShipmentId ?? 'Chưa có mã vận đơn'}</span>
         <ShipmentStatus shipment={shipment} />
+        {shipment.vpSubmission && <span className="font-mono">Lần {shipment.vpSubmission.attempt} · {shipment.vpSubmission.reference}</span>}
         {shipment.trackingNumber && <span className="inline-flex items-center gap-1 font-mono">{shipment.trackingNumber}<CopyButton value={shipment.trackingNumber} label="Sao chép tracking cũ" /></span>}
         <span className="text-slate-500">Tạo: {new Date(shipment.createdAt).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})}</span>
         <button type="button" className="rounded px-2 py-1 font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={() => onSelect(shipment.id)}>Xem chi tiết</button>

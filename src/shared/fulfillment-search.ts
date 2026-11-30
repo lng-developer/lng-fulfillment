@@ -16,6 +16,7 @@ export function shipmentSearchClauses(search: string): Prisma.ShipmentWhereInput
   return [
     { trackingNumber: text },
     { carrierShipmentId: text },
+    { metadata: { path: ["vpSubmission", "reference"], string_contains: search, mode: "insensitive" as const } },
     // Creation may store the UUID as carrierShipmentId and the printable VP code in metadata.
     ...["safe", "carrier"].flatMap((section) =>
       ["shipmentCode", "vtpOrderNumber"].map((field) => ({

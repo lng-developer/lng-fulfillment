@@ -36,6 +36,7 @@ async function main() {
         assert.ok(serialized.includes(term));
         assert.equal(serialized.includes(`#${term}`), false, 'leading # must be stripped');
         assert.ok(serialized.includes('insensitive'));
+        assert.ok(serialized.includes('vpSubmission'), 'search retry reference');
         assert.ok(serialized.includes('vtpOrderNumber'), 'VP codes can be stored in metadata before sync');
         if (entry.model === prisma.order) {
           assert.equal(listed.sourceChannel, 'ETSY');

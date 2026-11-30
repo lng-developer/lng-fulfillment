@@ -1,3 +1,4 @@
+import { nextVpSubmission, readVpSubmission } from "@/shared/vp-submission";
 import { getShipmentIssue } from "@/shared/shipment-issue";
 import {
   normalizeFulfillmentSearch,
@@ -631,6 +632,7 @@ const orderExpandedListSelect = {
 
 function toOrderDetail(row: Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>): OrderDetail {
   return {
+    vpSubmission: nextVpSubmission(row.externalOrderId, row.metadata, row.shipments, ""),
     id: row.id,
     externalOrderId: row.externalOrderId,
     orderNumber: row.orderNumber,
@@ -706,6 +708,7 @@ function toOrderDetail(row: Prisma.OrderGetPayload<{ select: typeof orderDetailS
     }),
     statusHistory: row.statusHistory,
     shipments: row.shipments.map((shipment) => ({
+      vpSubmission: readVpSubmission(shipment.metadata),
       id: shipment.id,
       carrierAccountId: shipment.carrierAccountId,
       issue: getShipmentIssue(shipment),
