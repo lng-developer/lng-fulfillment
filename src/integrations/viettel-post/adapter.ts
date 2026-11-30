@@ -1,3 +1,4 @@
+import { isVpMerchandiseCode } from "@/shared/vp-declarations";
 import { verifyViettelPostCreation } from "./create-verification";
 import { stripPhoneExtension } from "@/shared/recipient-phone";
 import {
@@ -262,7 +263,7 @@ export function getViettelPostShipmentMissingFields(input: CreateCarrierShipment
 }
 
 function assertShipmentInput(input: CreateCarrierShipmentInput) {
-  if (!/^\d{4,12}$/.test(String(input.metadata?.hsCode ?? "")) || input.items.some(i=>!i.name?.trim())) {
+  if (!isVpMerchandiseCode(String(input.metadata?.hsCode ?? "")) || input.items.some(i=>!i.name?.trim())) {
     throw carrierError("VALIDATION_FAILED", "Thiếu tên khai báo hoặc mã merchandise VP. Không tự phân loại thành T-shirt.", false, 400);
   }
   const missing = getViettelPostShipmentMissingFields(input);
@@ -449,7 +450,7 @@ export async function resolveViettelPostMerchandise(
   fetchImpl: typeof fetch = fetch,
 ): Promise<ViettelPostMerchandise> {
   const hsCode = stringValue(input.metadata?.hsCode);
-  if (!hsCode || !/^\d{4,12}$/.test(hsCode)) throw carrierError("VALIDATION_FAILED", "Chưa khai báo mã merchandise VP cho hàng hóa.", false, 400);
+  if (!hsCode || !isVpMerchandiseCode(hsCode)) throw carrierError("VALIDATION_FAILED", "Chưa khai báo mã merchandise VP cho hàng hóa.", false, 400);
   // The supplied VP document spells Fillter; retain Filter for existing gateway compatibility.
   const url = resolveViettelPostManagementUrl(config.orderUrl, `/api/partner/management/get-merchandise?Fillter=${encodeURIComponent(hsCode)}&Filter=${encodeURIComponent(hsCode)}&Take=100&Skip=0`);
   let response: Response;

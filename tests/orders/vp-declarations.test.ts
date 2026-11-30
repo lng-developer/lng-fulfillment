@@ -30,3 +30,10 @@ for (const invalid of [null, {}, [], [{...item,declarationName:123}], [item,item
 console.log(
   "PASS VP declarations: missing, mixed, duplicate validation; no guessed categories",
 );
+
+for (const merchandiseCode of ["3926.40.00.9", "6109100004", "1234.5678.9012"]) {
+  assert.equal(vpDeclarationIssue([{...item,merchandiseCode}]),null);
+}
+for (const merchandiseCode of ["3926..40", ".3926", "3926.", "3926.4A", "12.3", "1234567890123", "3926/40", "3926 40"]) {
+  assert.ok(vpDeclarationIssue([{...item,merchandiseCode}]), merchandiseCode);
+}

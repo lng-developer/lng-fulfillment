@@ -293,16 +293,16 @@ function MappingForm({
       merchandiseCode: value.merchandiseCode,
     },
   ]);
+  const formIssue = !value.skuCode.trim()
+    ? "Nhập SKU hoặc mã nhóm SKU."
+    : groupInvalid
+      ? "Mã nhóm chỉ gồm chữ và số, ví dụ ACO."
+      : !/^[A-Z]{2}$/.test(value.destinationCountryCode)
+        ? "Nhập mã nước đến gồm 2 chữ cái, ví dụ US."
+        : issue;
   async function submit(event: React.FormEvent) {
     event.preventDefault();
-    if (
-      pending ||
-      issue ||
-      groupInvalid ||
-      !value.skuCode.trim() ||
-      !/^[A-Z]{2}$/.test(value.destinationCountryCode)
-    )
-      return;
+    if (pending || formIssue) return;
     setPending(true);
     setError("");
     try {
@@ -366,7 +366,7 @@ function MappingForm({
             },
             { key: "destinationCountryCode", label: "Nước đến", max: 2 },
             { key: "declarationName", label: "Tên khai báo", max: 200 },
-            { key: "merchandiseCode", label: "Mã merchandise/HS", max: 12 },
+            { key: "merchandiseCode", label: "Mã merchandise/HS", max: 23 },
           ] as const
         ).map((field) => (
           <label key={field.key} className="block text-sm">
@@ -398,9 +398,9 @@ function MappingForm({
           Dùng mã từ danh mục VP và tên hàng đúng thực tế. Mã được kiểm tra với
           VP khi gửi đơn.
         </p>
-        {error && (
+        {(error || formIssue) && (
           <p role="alert" className="text-sm text-red-700">
-            {error}
+            {error || formIssue}
           </p>
         )}
         <div className="flex justify-end gap-2">
@@ -414,13 +414,7 @@ function MappingForm({
           </Button>
           <Button
             type="submit"
-            disabled={
-              pending ||
-              Boolean(issue) ||
-              groupInvalid ||
-              !value.skuCode.trim() ||
-              !/^[A-Z]{2}$/.test(value.destinationCountryCode)
-            }
+            disabled={pending || Boolean(formIssue)}
           >
             {pending ? "Đang lưu…" : "Lưu mapping"}
           </Button>

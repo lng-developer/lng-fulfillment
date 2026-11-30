@@ -463,3 +463,15 @@ test("retains a VP code-only creation identity when verification is unavailable"
     assert.equal(result.metadata?.safe?.creationVerified,false);
   }
 });
+
+test("preserves dotted merchandise codes in catalog lookup and shipment payload", async () => {
+  const config = { orderUrl: "https://order-staging.logistek.com.vn", authUrl: "https://auth-staging.logistek.com.vn" } as Parameters<typeof resolveViettelPostMerchandise>[1];
+  const code = "3926.40.00.9";
+  const input = { ...viettelPostShipmentInput, metadata: { ...viettelPostShipmentInput.metadata, hsCode: code } };
+  const merchandise = await resolveViettelPostMerchandise(input, config, "mock-token", async (url) => {
+    assert.equal(new URL(String(url)).searchParams.get("Fillter"), code);
+    return Response.json({ items: [{ id: "acrylic", code, parentCode: "HTS-39", name: "Acrylic articles" }] });
+  });
+  assert.equal(merchandise.code, code);
+  assert.equal(mapShipment(input, config, merchandise).merchandise.code, code);
+});

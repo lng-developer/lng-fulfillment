@@ -42,11 +42,16 @@ try {
   await dialog
     .getByLabel("Tên khai báo", { exact: true })
     .fill("Wooden ornament");
-  await dialog.getByLabel("Mã merchandise/HS", { exact: true }).fill("442199");
+  await dialog.getByLabel("Mã merchandise/HS", { exact: true }).fill("3926..40");
+  assert.equal(await dialog.getByRole("button", { name: "Lưu mapping", exact: true }).isDisabled(), true);
+  await dialog.getByRole("alert").filter({ hasText: "4–12 chữ số" }).waitFor();
+  await dialog.getByLabel("Mã merchandise/HS", { exact: true }).fill("3926.40.00.9");
+  assert.equal(await dialog.getByRole("button", { name: "Lưu mapping", exact: true }).isEnabled(), true);
   await dialog
     .getByRole("button", { name: "Lưu mapping", exact: true })
     .click();
   await page.getByRole("cell", { name: "SKU-A", exact: true }).waitFor();
+  assert.equal(await page.evaluate(() => window.rows[0].merchandiseCode), "3926.40.00.9");
   await page.getByRole("button", { name: "Sửa", exact: true }).click();
   assert.equal(
     await dialog.getByLabel("SKU", { exact: true }).getAttribute("readonly"),

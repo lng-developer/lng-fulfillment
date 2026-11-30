@@ -147,12 +147,15 @@ const input = {
         ...saved,
         merchandiseCode: "",
       }),
-    /mã merchandise/,
+    /mã merchandise/i,
   );
   await assert.rejects(
     () => service.lookupMappings("tenant-a", "US", Array(51).fill("SKU")),
     /không hợp lệ/,
   );
+
+  const dotted = { ...saved, merchandiseCode: "3926.40.00.9" };
+  assert.deepEqual(await service.upsertMapping("tenant-a", "user-a", dotted), dotted);
 
   const group = {
     ...saved,

@@ -281,8 +281,8 @@ export function VpDeclarationEditor({
                 Mã merchandise/HS
                 <input
                   aria-label={`Mã merchandise VP ${item.id}`}
-                  inputMode="numeric"
-                  maxLength={12}
+                  inputMode="decimal"
+                  maxLength={23}
                   className="mt-1 w-full rounded border p-2"
                   value={value.merchandiseCode}
                   onChange={(e) =>

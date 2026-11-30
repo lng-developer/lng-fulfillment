@@ -16,6 +16,9 @@ export type VpSkuMapping = {
   declarationName: string;
   merchandiseCode: string;
 };
+export function isVpMerchandiseCode(code: string): boolean {
+  return /^\d+(?:\.\d+)*$/.test(code) && /^\d{4,12}$/.test(code.replaceAll(".", ""));
+}
 export function vpDeclarationIssue(items: VpDeclaration[]): string | null {
   if (!items.length) return "Đơn chưa có sản phẩm để khai báo.";
   if (
@@ -28,8 +31,8 @@ export function vpDeclarationIssue(items: VpDeclaration[]): string | null {
     )
   )
     return "Nhập tên khai báo đúng hàng thực tế cho từng item (tối đa 200 ký tự).";
-  if (items.some((i) => !/^\d{4,12}$/.test(i.merchandiseCode)))
-    return "Nhập mã merchandise/HS 4–12 chữ số từ danh mục VP cho từng item.";
+  if (items.some((i) => !isVpMerchandiseCode(i.merchandiseCode)))
+    return "Mã merchandise/HS cần 4–12 chữ số, có thể ngăn cách bằng dấu chấm (ví dụ 3926.40.00.9).";
   if (new Set(items.map((i) => i.orderItemId)).size !== items.length)
     return "Trùng item trong khai báo.";
   if (new Set(items.map((i) => i.merchandiseCode)).size > 1)
