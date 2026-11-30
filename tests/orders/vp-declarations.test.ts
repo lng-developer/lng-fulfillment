@@ -37,3 +37,5 @@ for (const merchandiseCode of ["3926.40.00.9", "6109100004", "1234.5678.9012"]) 
 for (const merchandiseCode of ["3926..40", ".3926", "3926.", "3926.4A", "12.3", "1234567890123", "3926/40", "3926 40"]) {
   assert.ok(vpDeclarationIssue([{...item,merchandiseCode}]), merchandiseCode);
 }
+
+assert.equal(vpDeclarationIssue([{ ...item, merchandiseCode: "3926.40.00.90" }, { ...item, orderItemId: "item2", merchandiseCode: "3926400090" }]), null);

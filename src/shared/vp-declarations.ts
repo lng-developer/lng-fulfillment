@@ -19,6 +19,9 @@ export type VpSkuMapping = {
 export function isVpMerchandiseCode(code: string): boolean {
   return /^\d+(?:\.\d+)*$/.test(code) && /^\d{4,12}$/.test(code.replaceAll(".", ""));
 }
+export function normalizeVpMerchandiseCode(code: string): string | null {
+  return isVpMerchandiseCode(code) ? code.replaceAll(".", "") : null;
+}
 export function vpDeclarationIssue(items: VpDeclaration[]): string | null {
   if (!items.length) return "Đơn chưa có sản phẩm để khai báo.";
   if (
@@ -35,7 +38,7 @@ export function vpDeclarationIssue(items: VpDeclaration[]): string | null {
     return "Mã merchandise/HS cần 4–12 chữ số, có thể ngăn cách bằng dấu chấm (ví dụ 3926.40.00.9).";
   if (new Set(items.map((i) => i.orderItemId)).size !== items.length)
     return "Trùng item trong khai báo.";
-  if (new Set(items.map((i) => i.merchandiseCode)).size > 1)
+  if (new Set(items.map((i) => normalizeVpMerchandiseCode(i.merchandiseCode))).size > 1)
     return "Đơn có nhiều nhóm merchandise. Chưa thể gửi chung theo API VP hiện tại; cần kiểm tra cách đóng kiện.";
   return null;
 }

@@ -469,9 +469,25 @@ test("preserves dotted merchandise codes in catalog lookup and shipment payload"
   const code = "3926.40.00.9";
   const input = { ...viettelPostShipmentInput, metadata: { ...viettelPostShipmentInput.metadata, hsCode: code } };
   const merchandise = await resolveViettelPostMerchandise(input, config, "mock-token", async (url) => {
-    assert.equal(new URL(String(url)).searchParams.get("Fillter"), code);
+    assert.equal(new URL(String(url)).searchParams.get("Fillter"), code.replaceAll(".", ""));
     return Response.json({ items: [{ id: "acrylic", code, parentCode: "HTS-39", name: "Acrylic articles" }] });
   });
   assert.equal(merchandise.code, code);
   assert.equal(mapShipment(input, config, merchandise).merchandise.code, code);
+});
+
+test("matches dotted declarations to canonical VP codes without accepting ambiguous or different codes", async () => {
+  const config = { orderUrl: "https://order-staging.logistek.com.vn", authUrl: "https://auth-staging.logistek.com.vn" } as Parameters<typeof resolveViettelPostMerchandise>[1];
+  const input = { ...viettelPostShipmentInput, metadata: { ...viettelPostShipmentInput.metadata, hsCode: "3926.40.00.90" } };
+  const entry = { id: "acrylic", code: "3926400090", parentCode: "HTS-39", name: "Other" };
+  const result = await resolveViettelPostMerchandise(input, config, "mock", async (url) => {
+    assert.equal(new URL(String(url)).searchParams.get("Filter"), "3926400090");
+    return Response.json({ items: [entry] });
+  });
+  assert.equal(result.code, entry.code);
+  assert.equal(mapShipment(input, config, result).merchandise.code, entry.code);
+  for (const items of [[entry, { ...entry, id: "duplicate", code: "3926.40.00.90" }], [{ ...entry, code: "392640009" }], [{ ...entry, code: "3926..400090" }]]) {
+    await assert.rejects(() => resolveViettelPostMerchandise(input, config, "mock", async () => Response.json({ items })));
+  }
+  assert.throws(() => mapShipment(input, config, { ...result, code: "392640009" }));
 });

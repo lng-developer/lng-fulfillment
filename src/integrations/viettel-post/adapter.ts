@@ -1,4 +1,4 @@
-import { isVpMerchandiseCode } from "@/shared/vp-declarations";
+import { isVpMerchandiseCode, normalizeVpMerchandiseCode } from "@/shared/vp-declarations";
 import { verifyViettelPostCreation } from "./create-verification";
 import { stripPhoneExtension } from "@/shared/recipient-phone";
 import {
@@ -452,7 +452,7 @@ export async function resolveViettelPostMerchandise(
   const hsCode = stringValue(input.metadata?.hsCode);
   if (!hsCode || !isVpMerchandiseCode(hsCode)) throw carrierError("VALIDATION_FAILED", "Chưa khai báo mã merchandise VP cho hàng hóa.", false, 400);
   // The supplied VP document spells Fillter; retain Filter for existing gateway compatibility.
-  const url = resolveViettelPostManagementUrl(config.orderUrl, `/api/partner/management/get-merchandise?Fillter=${encodeURIComponent(hsCode)}&Filter=${encodeURIComponent(hsCode)}&Take=100&Skip=0`);
+  const url = resolveViettelPostManagementUrl(config.orderUrl, `/api/partner/management/get-merchandise?Fillter=${encodeURIComponent(normalizeVpMerchandiseCode(hsCode)!)}&Filter=${encodeURIComponent(normalizeVpMerchandiseCode(hsCode)!)}&Take=100&Skip=0`);
   let response: Response;
   try {
     response = await fetchImpl(url,{headers:new Headers({authorization:`Bearer ${token}`,accept:"application/json"}),signal:AbortSignal.timeout(10000)});
@@ -463,7 +463,7 @@ export async function resolveViettelPostMerchandise(
   const json = await readJson(response);
   const data = isRecord(json) && isRecord(json.data) ? json.data : json;
   const items = isRecord(data) && Array.isArray(data.items) ? data.items : [];
-  const matches = items.filter(isRecord).filter(item => stringValue(item.code) === hsCode);
+  const matches = items.filter(isRecord).filter(item => normalizeVpMerchandiseCode(stringValue(item.code) ?? "") === normalizeVpMerchandiseCode(hsCode));
   if (matches.length !== 1) throw carrierError("VALIDATION_FAILED", "Không tìm thấy duy nhất mã merchandise đã khai báo trong danh mục VP. Kiểm tra mapping SKU.", false, 400);
   const item = matches[0];
   if (item.isActive === false) throw carrierError("VALIDATION_FAILED", "Merchandise này đã bị VP ngừng sử dụng. Chọn lại danh mục trước khi gửi.", false, 400);
@@ -473,7 +473,7 @@ export async function resolveViettelPostMerchandise(
     return value && languageCode ? [{name:value,languageCode}] : [];
   });
   if (!id || !parentCode || (!name && !names.length)) throw carrierError("VALIDATION_FAILED", "Danh mục merchandise VP thiếu thông tin. Chưa gửi vận đơn.", false, 400);
-  return {id,code:hsCode,merchandiseType:parentCode,names:names.length ? names : [{name:name!,languageCode:"en"}]};
+  return {id,code:stringValue(item.code)!,merchandiseType:parentCode,names:names.length ? names : [{name:name!,languageCode:"en"}]};
 }
 
 async function requestAccessToken(
@@ -612,7 +612,7 @@ export function mapShipment(
   const lineCode = mapped?.lineCode || (isUUID ? defaultLineCode : configuredLine) || defaultLineCode;
   const lineShipId = mapped?.lineShipId || (isUUID ? configuredLine : defaultLineShipId) || defaultLineShipId;
 
-  if (!hsCode || !merchandise || merchandise.code !== hsCode) throw carrierError("VALIDATION_FAILED", "Merchandise chưa được xác minh đúng mã khai báo.", false, 400);
+  if (!hsCode || !isVpMerchandiseCode(hsCode) || !merchandise || normalizeVpMerchandiseCode(merchandise.code) !== normalizeVpMerchandiseCode(hsCode)) throw carrierError("VALIDATION_FAILED", "Merchandise chưa được xác minh đúng mã khai báo.", false, 400);
 
   return {
     lineCode,
