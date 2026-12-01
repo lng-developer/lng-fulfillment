@@ -6,8 +6,10 @@ import { useState } from "react";
 import { WarningBox } from "@/components/ui/WarningBox";
 import { getErrorMessage } from "@/lib/api/base";
 import {
+  saveGkeLogisticsCredential,
   saveCredential,
   saveViettelPostCredential,
+  type GkeLogisticsCredentialFormValues,
 } from "@/lib/api/carrier-accounts";
 import { toastError } from "@/lib/toast";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -49,6 +51,15 @@ const EMPTY_VIETTEL_POST_FORM: ViettelPostCredentialFormValues = {
   liveEnabled: false,
 };
 
+const EMPTY_GKE_FORM: GkeLogisticsCredentialFormValues = {
+  username: "",
+  password: "",
+  baseUrl: "https://order.gkelogistics.com/openapi/customer",
+  serviceCode: "",
+  shipperAddressNum: "",
+  liveEnabled: false,
+};
+
 export function CredentialForm({
   account,
   onCancel,
@@ -59,6 +70,7 @@ export function CredentialForm({
   onSaved: () => void;
 }) {
   const isViettelPost = account.carrierCode === "VIETTEL_POST";
+  const isGkeLogistics = account.carrierCode === "GKE_LOGISTICS";
   const isStagingAccount =
     account.displayName.toLowerCase().includes("staging") ||
     account.displayName.toLowerCase().includes("dev");
@@ -157,6 +169,13 @@ export function CredentialForm({
     };
   });
   const [showSecret, setShowSecret] = useState(false);
+  const [gkeValues, setGkeValues] = useState<GkeLogisticsCredentialFormValues>(() => ({
+    ...EMPTY_GKE_FORM,
+    ...(typeof existingConfig?.baseUrl === "string" ? { baseUrl: existingConfig.baseUrl } : {}),
+    ...(typeof existingConfig?.serviceCode === "string" ? { serviceCode: existingConfig.serviceCode } : {}),
+    ...(typeof existingConfig?.shipperAddressNum === "string" ? { shipperAddressNum: existingConfig.shipperAddressNum } : {}),
+    ...(typeof existingConfig?.liveEnabled === "boolean" ? { liveEnabled: existingConfig.liveEnabled } : {}),
+  }));
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trapRef = useFocusTrap<HTMLFormElement>(
@@ -189,6 +208,9 @@ export function CredentialForm({
         };
         await saveViettelPostCredential(account.id, payloadToSave);
         setVpValues(EMPTY_VIETTEL_POST_FORM);
+      } else if (isGkeLogistics) {
+        await saveGkeLogisticsCredential(account.id, gkeValues);
+        setGkeValues(EMPTY_GKE_FORM);
       } else {
         await saveCredential(account.id, values);
         setValues(EMPTY_FORM);
@@ -197,6 +219,8 @@ export function CredentialForm({
     } catch (err) {
       if (isViettelPost) {
         setVpValues((cur) => ({ ...cur, clientSecret: "" }));
+      } else if (isGkeLogistics) {
+        setGkeValues((cur) => ({ ...cur, password: "" }));
       } else {
         setValues((cur) => ({ ...cur, apiSecret: "" }));
       }
@@ -582,6 +606,48 @@ export function CredentialForm({
                 {error}
               </div>
             ) : null}
+          </div>
+        ) : isGkeLogistics ? (
+          <div className="grid gap-4 px-6 py-5">
+            {account.credential && (
+              <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
+                Cấu hình đã được mã hóa trên máy chủ. Điền lại tên đăng nhập và mật khẩu để thay đổi.
+              </p>
+            )}
+            <p className="text-xs text-slate-600">
+              GKE cấp username, password, mã dịch vụ và địa chỉ người gửi. API sẽ dùng tài khoản theo tenant.
+            </p>
+            <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+              Username *
+              <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.username} onChange={(e) => setGkeValues((v) => ({ ...v, username: e.target.value }))} />
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+              Password *
+              <span className="flex">
+                <input autoComplete="new-password" className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-slate-300 px-3 text-xs" required type={showSecret ? "text" : "password"} value={gkeValues.password} onChange={(e) => setGkeValues((v) => ({ ...v, password: e.target.value }))} />
+                <button className="inline-flex h-9 items-center gap-1.5 rounded-r-md border border-slate-300 bg-slate-50 px-3 text-xs" onClick={() => setShowSecret((v) => !v)} type="button">{showSecret ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}{showSecret ? "Ẩn" : "Hiện"}</button>
+              </span>
+            </label>
+            <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+              API Base URL
+              <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.baseUrl} onChange={(e) => setGkeValues((v) => ({ ...v, baseUrl: e.target.value }))} />
+            </label>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                Service code *
+                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.serviceCode} onChange={(e) => setGkeValues((v) => ({ ...v, serviceCode: e.target.value }))} />
+              </label>
+              <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                Shipper address number *
+                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.shipperAddressNum} onChange={(e) => setGkeValues((v) => ({ ...v, shipperAddressNum: e.target.value }))} />
+              </label>
+            </div>
+            <label className="flex items-center gap-2.5 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-900">
+              <input checked={gkeValues.liveEnabled} className="h-4 w-4" onChange={(e) => setGkeValues((v) => ({ ...v, liveEnabled: e.target.checked }))} type="checkbox" />
+              Bật gửi request trực tiếp tới GKE
+            </label>
+            {gkeValues.liveEnabled && <WarningBox message="Khi bật, thao tác tạo vận đơn sẽ gửi đơn tới GKE. Chỉ bật sau khi xác nhận môi trường và thông tin tài khoản." variant="danger" />}
+            {error && <div className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">{error}</div>}
           </div>
         ) : (
           <div className="grid gap-4 px-6 py-5">

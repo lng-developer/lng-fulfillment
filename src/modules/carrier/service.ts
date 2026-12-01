@@ -90,6 +90,14 @@ const VIETTEL_POST_CREDENTIAL_KEYS = [
   "shipFromZipCode",
   "liveEnabled",
 ] as const;
+const GKE_LOGISTICS_CREDENTIAL_KEYS = [
+  "username",
+  "password",
+  "baseUrl",
+  "serviceCode",
+  "shipperAddressNum",
+  "liveEnabled",
+] as const;
 
 export type CarrierAccountSummary = {
   id: string;
@@ -151,6 +159,11 @@ export type CarrierCredentialSaveInput =
       credentials: ViettelPostCredentialPayload;
     }
   | {
+      credentialType: "GKE_LOGISTICS";
+      mode: "encryptedPayload";
+      credentials: GkeLogisticsCredentialPayload;
+    }
+  | {
       credentialType: CarrierCredentialType;
       mode: "secretRef";
       secretRef: string;
@@ -186,6 +199,15 @@ export type ViettelPostCredentialPayload = {
   shipFromState: string;
   shipFromCity: string;
   shipFromZipCode: string;
+  liveEnabled: boolean;
+};
+
+export type GkeLogisticsCredentialPayload = {
+  username: string;
+  password: string;
+  baseUrl: string;
+  serviceCode: string;
+  shipperAddressNum: string;
   liveEnabled: boolean;
 };
 
@@ -303,6 +325,14 @@ function extractSafeCredentialConfig(
         shippingMethodCode: typeof p.shippingMethodCode === "string" ? p.shippingMethodCode : undefined,
         sourceCode: typeof p.sourceCode === "string" ? p.sourceCode : undefined,
         sizeUnit: typeof p.sizeUnit === "string" ? p.sizeUnit : undefined,
+        liveEnabled: typeof p.liveEnabled === "boolean" ? p.liveEnabled : undefined,
+      };
+    }
+    if (credentialType === "GKE_LOGISTICS") {
+      return {
+        baseUrl: typeof p.baseUrl === "string" ? p.baseUrl : undefined,
+        serviceCode: typeof p.serviceCode === "string" ? p.serviceCode : undefined,
+        shipperAddressNum: typeof p.shipperAddressNum === "string" ? p.shipperAddressNum : undefined,
         liveEnabled: typeof p.liveEnabled === "boolean" ? p.liveEnabled : undefined,
       };
     }
@@ -790,7 +820,9 @@ export async function resolveCarrierRuntimeCredentials(
     payload:
       resolved.carrierCode === "YUNEXPRESS_OMS"
         ? normalizeYunExpressRuntimePayload(resolved.payload)
-        : normalizeViettelPostRuntimePayload(resolved.payload),
+        : resolved.carrierCode === "VIETTEL_POST"
+          ? normalizeViettelPostRuntimePayload(resolved.payload)
+          : normalizeGkeLogisticsRuntimePayload(resolved.payload),
   };
 }
 
@@ -929,10 +961,17 @@ export function validateCarrierCredentialSaveInput(
         credentials: validateViettelPostCredentialPayload(body.credentials),
       };
     }
+    if (credentialType === "GKE_LOGISTICS") {
+      return {
+        credentialType,
+        mode,
+        credentials: validateGkeLogisticsCredentialPayload(body.credentials),
+      };
+    }
 
     throw new AppError(
       "VALIDATION_ERROR",
-      "encryptedPayload mode currently supports YUNEXPRESS_OMS and VIETTEL_POST.",
+      "encryptedPayload mode is not supported for this credential type.",
       400,
     );
   }
@@ -1050,6 +1089,26 @@ function normalizeViettelPostRuntimePayload(
     shipFromState: requireRuntimeString(credentials.shipFromState, "shipFromState", "VIETTEL_POST"),
     shipFromCity: requireRuntimeString(credentials.shipFromCity, "shipFromCity", "VIETTEL_POST"),
     shipFromZipCode: requireRuntimeString(credentials.shipFromZipCode, "shipFromZipCode", "VIETTEL_POST"),
+    liveEnabled: optionalRuntimeBoolean(credentials.liveEnabled, false),
+  };
+}
+
+function normalizeGkeLogisticsRuntimePayload(
+  payload: unknown,
+): CarrierRuntimeCredentialPayload {
+  if (!isObject(payload)) {
+    throw new AppError("CARRIER_ERROR", "Carrier credential payload is invalid.", 503, {
+      carrierCode: "GKE_LOGISTICS",
+      credentialSource: "tenantCredential",
+    });
+  }
+  const credentials = payload as Record<string, unknown>;
+  return {
+    username: requireRuntimeString(credentials.username, "username", "GKE_LOGISTICS"),
+    password: requireRuntimeString(credentials.password, "password", "GKE_LOGISTICS"),
+    baseUrl: requireRuntimeString(credentials.baseUrl, "baseUrl", "GKE_LOGISTICS"),
+    serviceCode: requireRuntimeString(credentials.serviceCode, "serviceCode", "GKE_LOGISTICS"),
+    shipperAddressNum: requireRuntimeString(credentials.shipperAddressNum, "shipperAddressNum", "GKE_LOGISTICS"),
     liveEnabled: optionalRuntimeBoolean(credentials.liveEnabled, false),
   };
 }
@@ -1191,6 +1250,36 @@ function validateViettelPostCredentialPayload(
     shipFromState: validateRequiredSecretString(credentials.shipFromState, "shipFromState"),
     shipFromCity: validateRequiredSecretString(credentials.shipFromCity, "shipFromCity"),
     shipFromZipCode: validateRequiredSecretString(credentials.shipFromZipCode, "shipFromZipCode"),
+    liveEnabled: validateOptionalBoolean(credentials.liveEnabled, false, "liveEnabled"),
+  };
+}
+
+function validateGkeLogisticsCredentialPayload(
+  value: unknown,
+): GkeLogisticsCredentialPayload {
+  if (!isObject(value)) {
+    throw new AppError("VALIDATION_ERROR", "credentials must be an object.", 400);
+  }
+  const credentials = value as Record<string, unknown>;
+  assertAllowedKeys(credentials, [...GKE_LOGISTICS_CREDENTIAL_KEYS]);
+  const baseUrl = validateUrl(credentials.baseUrl, "baseUrl");
+  const hostname = new URL(baseUrl).hostname;
+  if (
+    new URL(baseUrl).protocol !== "https:" ||
+    (hostname !== "gkelogistics.com" && !hostname.endsWith(".gkelogistics.com"))
+  ) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "baseUrl must use a GKE Logistics HTTPS endpoint.",
+      400,
+    );
+  }
+  return {
+    username: validateRequiredSecretString(credentials.username, "username"),
+    password: validateRequiredSecretString(credentials.password, "password"),
+    baseUrl,
+    serviceCode: validateRequiredSecretString(credentials.serviceCode, "serviceCode"),
+    shipperAddressNum: validateRequiredSecretString(credentials.shipperAddressNum, "shipperAddressNum"),
     liveEnabled: validateOptionalBoolean(credentials.liveEnabled, false, "liveEnabled"),
   };
 }

@@ -4,6 +4,7 @@ import {
 } from "@/integrations/yunexpress-oms/config";
 import { mapCreateShipmentToYunExpressPayload } from "@/integrations/yunexpress-oms/mapping";
 import { getViettelPostShipmentMissingFields } from "@/integrations/viettel-post/adapter";
+import { getGkeLogisticsMissingFields } from "@/integrations/gke-logistics/adapter";
 import { AppError } from "@/shared/errors";
 import { getCarrierCredentialRuntimeStatus } from "./service";
 import type { CarrierCredentialRuntimeStatus } from "./service";
@@ -53,7 +54,79 @@ export async function preflightCarrierShipmentCreation(
     return preflightViettelPost(input, carrierCode, context, getCredentialRuntimeStatus);
   }
 
+  if (carrierCode === "GKE_LOGISTICS") {
+    return preflightGkeLogistics(input, carrierCode, context, getCredentialRuntimeStatus);
+  }
+
   return preflightYunExpressOms(input, carrierCode, context, getCredentialRuntimeStatus);
+}
+
+async function preflightGkeLogistics(
+  input: CreateCarrierShipmentInput,
+  carrierCode: CarrierCode,
+  context: CarrierAdapterContext,
+  getCredentialRuntimeStatus: PreflightDependencies["getCredentialRuntimeStatus"] & {},
+): Promise<CarrierShipmentPreflightResult> {
+  const credentialStatus = await getCredentialRuntimeStatus(
+    context.tenantId,
+    carrierCode,
+    input.carrierAccountId,
+  );
+  const payload = credentialStatus.runtimeCredentials?.payload;
+  const config = {
+    username: typeof payload?.username === "string" ? payload.username : "",
+    password: typeof payload?.password === "string" ? payload.password : "",
+    baseUrl: typeof payload?.baseUrl === "string" ? payload.baseUrl : "",
+    serviceCode: typeof payload?.serviceCode === "string" ? payload.serviceCode : "",
+    shipperAddressNum:
+      typeof payload?.shipperAddressNum === "string" ? payload.shipperAddressNum : "",
+    liveEnabled: typeof payload?.liveEnabled === "boolean" ? payload.liveEnabled : false,
+  };
+  const warnings = [...credentialStatus.warnings];
+  if (!credentialStatus.credentialConfigured) warnings.push("GKE Logistics credentials are missing.");
+  if (!config.liveEnabled) warnings.push("GKE Logistics shipment creation is disabled.");
+  const missingFields = getGkeLogisticsMissingFields(input, config);
+  if (missingFields.length) warnings.push(`Required fields missing: ${missingFields.join(", ")}.`);
+
+  return {
+    carrierCode,
+    credentialSource: credentialStatus.credentialSource,
+    credentialConfigured: credentialStatus.credentialConfigured,
+    liveEnabled: config.liveEnabled,
+    env: {
+      baseUrlPresent: Boolean(config.baseUrl),
+      customerNoPresent: Boolean(config.username),
+      apiSecretPresent: Boolean(config.password),
+      defaultShippingMethodCode: config.serviceCode,
+    },
+    mappingPreview: {
+      customerOrderNumber: input.externalOrderId,
+      shippingMethodCode: config.serviceCode,
+      receiver: {
+        country: input.recipient?.country ?? input.destinationCountry ?? null,
+        state: input.recipient?.state ?? null,
+        city: input.recipient?.city ?? null,
+        postalCode: input.recipient?.postalCode ?? null,
+      },
+      package: {
+        weight: input.items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0),
+        length: typeof input.metadata?.length === "number" ? input.metadata.length : 0,
+        width: typeof input.metadata?.width === "number" ? input.metadata.width : 0,
+        height: typeof input.metadata?.height === "number" ? input.metadata.height : 0,
+        packageCount: input.items.length,
+      },
+      parcels: input.items.map((item) => ({
+        sku: item.sku ?? item.externalItemId ?? null,
+        eName: item.eName ?? item.name ?? item.sku ?? "",
+        cName: item.cName ?? item.name ?? item.sku ?? "",
+        quantity: item.quantity,
+        unitWeight: item.weight ?? null,
+        unitPrice: item.declaredValue ?? null,
+      })),
+      sourceCode: config.shipperAddressNum,
+    },
+    warnings,
+  };
 }
 
 async function preflightYunExpressOms(

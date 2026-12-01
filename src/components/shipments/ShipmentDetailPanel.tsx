@@ -49,6 +49,13 @@ function getCarrierInfo(code?: string | null) {
       badgeClass: "bg-rose-50 text-rose-700 border-rose-200",
     };
   }
+  if (code === "GKE_LOGISTICS") {
+    return {
+      name: "GKE Logistics",
+      tag: "GKE Logistics API",
+      badgeClass: "bg-purple-50 text-purple-700 border-purple-200",
+    };
+  }
   if (code === "YUNEXPRESS_OMS" || code === "YUNEXPRESS") {
     return {
       name: "YunExpress",
@@ -364,6 +371,19 @@ export function ShipmentDetailPanel({
                     >
                       <Printer className="h-4 w-4" />
                       <span>In nhãn vận đơn (PDF)</span>
+                      <ExternalLink className="h-3.5 w-3.5 opacity-80" />
+                    </a>
+                  ) : null}
+
+                  {!shipment.labelUrl && shipment.carrierCode === "GKE_LOGISTICS" && shipment.carrierShipmentId && canSyncTracking ? (
+                    <a
+                      href={`/api/shipments/${shipment.id}/label`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition"
+                    >
+                      <Printer className="h-4 w-4" />
+                      <span>Lấy nhãn GKE (PDF)</span>
                       <ExternalLink className="h-3.5 w-3.5 opacity-80" />
                     </a>
                   ) : null}

@@ -128,6 +128,33 @@ export async function saveViettelPostCredential(
   return { success: true as const, data: {} };
 }
 
+export type GkeLogisticsCredentialFormValues = {
+  username: string;
+  password: string;
+  baseUrl: string;
+  serviceCode: string;
+  shipperAddressNum: string;
+  liveEnabled: boolean;
+};
+
+export async function saveGkeLogisticsCredential(
+  carrierAccountId: string,
+  values: GkeLogisticsCredentialFormValues,
+) {
+  await apiFetch<ApiSuccess<unknown>>(
+    `/api/tenants/current/carrier-accounts/${carrierAccountId}/credentials`,
+    {
+      method: "POST",
+      body: JSON.stringify({
+        credentialType: "GKE_LOGISTICS",
+        mode: "encryptedPayload",
+        credentials: values,
+      }),
+    },
+  );
+  return { success: true as const, data: {} };
+}
+
 export async function disableCredential(
   carrierAccountId: string,
   credentialId: string,

@@ -9,7 +9,7 @@ import type {
 import type { ShipOrderOptions } from "@/modules/shipment/types";
 import { apiFetch, ApiError } from "./base";
 
-export type ShipmentCarrierCode = "YUNEXPRESS_OMS" | "VIETTEL_POST";
+export type ShipmentCarrierCode = "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS";
 
 export { ApiError as ApiClientError };
 

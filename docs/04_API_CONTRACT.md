@@ -881,6 +881,7 @@ Future debug flag chưa implement:
 - `GET /api/shipments/:shipmentId/preflight`: implemented in V2-041, kiểm tra readiness an toàn trước khi user tự tạo YunExpress shipment thủ công từ UI.
 - `POST /api/shipments/:shipmentId/cancel`: hủy shipment nếu lifecycle và carrier cho phép.
 - `POST /api/shipments/:shipmentId/tracking`: implemented in V2-102, dashboard-triggered tracking sync using carrier adapter `getTracking`.
+- `GET /api/shipments/:shipmentId/label`: fetches a GKE Logistics PDF label through the server-side carrier adapter; requires `OWNER`, `ADMIN`, or `OPERATOR` role and is tenant-scoped.
 
 Rules for implemented shipment APIs:
 
@@ -906,7 +907,9 @@ Rules for implemented shipment APIs:
 - Shipment detail response không trả `rawResponse`, carrier credentials, Authorization token, hash, cookie value hoặc secrets.
 - V2-052 label/result UI chỉ dùng `labelUrl` như action target khi field tồn tại; UI không render full/signed `labelUrl` thành text.
 - Failure display chỉ dùng `Shipment.status` và public `ShipmentStatusHistory.note`; default shipment detail response không trả `Shipment.metadata` hoặc raw carrier error payload.
-- Live label fetch endpoint chưa implemented; UI không gọi carrier adapter `getLabel` hoặc external label/print API.
+- GKE label fetch is an explicit user action after shipment creation. The route calls the adapter server-side, returns PDF bytes or redirects to a validated HTTPS GKE label URL, and never exposes credentials or raw vendor responses.
+- GKE credentials require a tenant carrier account and server-side encrypted payload resolution. Live calls stay disabled unless `liveEnabled` is explicitly enabled in that account configuration.
+- GKE tracking uses the existing per-shipment and batch tracking routes; normalized events are stored without raw carrier responses.
 
 `POST /api/shipments` request body:
 

@@ -14,7 +14,7 @@ import {
 } from "@/lib/api/shipments";
 import styles from "./ShipmentExecutionPreparation.module.css";
 
-type ShipmentCarrierCode = "YUNEXPRESS_OMS" | "VIETTEL_POST";
+type ShipmentCarrierCode = "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS";
 type ShipmentOptions = {
   weight?: number;
   length?: number;
@@ -163,6 +163,7 @@ const EXECUTABLE_STATUSES: ShipmentStatus[] = ["DRAFT", "FAILED_CREATE"];
 const CONFIRMATION_TEXT_BY_CARRIER: Record<ShipmentCarrierCode, string> = {
   YUNEXPRESS_OMS: "CREATE YUNEXPRESS SHIPMENT",
   VIETTEL_POST: "CREATE VIETTEL POST SHIPMENT",
+  GKE_LOGISTICS: "CREATE GKE SHIPMENT",
 };
 const FAILURE_STATUSES: ShipmentStatus[] = [
   "FAILED_CREATE",
@@ -714,7 +715,7 @@ export function ShipmentExecutionPreparation({
         <div className={styles.sectionBlock}>
           <div className={styles.blockHeader}>
             <div>
-              <h5>{carrierCode === "VIETTEL_POST" ? "Viettel Post" : "YunExpress OMS"} preflight</h5>
+              <h5>{carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress OMS"} preflight</h5>
               <p>Safe readiness check and mapping preview.</p>
             </div>
             <span className={styles.carrierBadge}>{carrierCode}</span>
@@ -751,6 +752,7 @@ export function ShipmentExecutionPreparation({
               >
                 <option value="YUNEXPRESS_OMS">YUNEXPRESS_OMS</option>
                 <option value="VIETTEL_POST">VIETTEL_POST</option>
+                <option value="GKE_LOGISTICS">GKE_LOGISTICS</option>
               </select>
             </label>
 
@@ -885,14 +887,14 @@ export function ShipmentExecutionPreparation({
 
           {preflight && !preflight.liveEnabled ? (
             <p className={styles.notice}>
-              Live {carrierCode === "VIETTEL_POST" ? "Viettel Post" : "YunExpress OMS"} shipment creation is disabled.
+              Live {carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress OMS"} shipment creation is disabled.
             </p>
           ) : null}
 
           {preflight?.liveEnabled ? (
             <div className={styles.confirmation}>
               <p className={styles.dangerText}>
-                This will create a real {carrierCode === "VIETTEL_POST" ? "Viettel Post" : "YunExpress OMS"} shipment. Only continue if
+                This will create a real {carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress OMS"} shipment. Only continue if
                 you are ready to manage/cancel it.
               </p>
               <label className={styles.checkboxField}>
@@ -904,7 +906,7 @@ export function ShipmentExecutionPreparation({
                   type="checkbox"
                 />
                 <span>
-                  I understand this will create a real or sandbox {carrierCode === "VIETTEL_POST" ? "Viettel Post" : "YunExpress OMS"} shipment.
+                  I understand this will create a real or sandbox {carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress OMS"} shipment.
                 </span>
               </label>
               <label className={styles.field}>
@@ -934,7 +936,7 @@ export function ShipmentExecutionPreparation({
           >
             {isExecuting
               ? "Creating shipment..."
-              : `Create ${carrierCode === "VIETTEL_POST" ? "Viettel Post" : "YunExpress"} shipment`}
+              : `Create ${carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress"} shipment`}
           </button>
         </div>
         </div></div> : null}
@@ -1231,10 +1233,10 @@ function PreflightPreview({ preflight }: { preflight: ShipmentPreflight }) {
             value={preflight.liveEnabled ? "Manual confirmation required" : "Live disabled"}
           />
           <Definition
-            label="Shipping method"
+            label={preflight.carrierCode === "GKE_LOGISTICS" ? "Service code" : "Shipping method"}
             value={preflight.mappingPreview.shippingMethodCode}
           />
-          <Definition label="Source" value={preflight.mappingPreview.sourceCode} />
+          <Definition label={preflight.carrierCode === "GKE_LOGISTICS" ? "Shipper address number" : "Source"} value={preflight.mappingPreview.sourceCode} />
         </dl>
       </div>
 
@@ -1246,15 +1248,15 @@ function PreflightPreview({ preflight }: { preflight: ShipmentPreflight }) {
             value={preflight.env.baseUrlPresent ? "Present" : "Missing"}
           />
           <Definition
-            label="Customer number"
+            label={preflight.carrierCode === "GKE_LOGISTICS" ? "Username" : "Customer number"}
             value={preflight.env.customerNoPresent ? "Present" : "Missing"}
           />
           <Definition
-            label="API secret"
+            label={preflight.carrierCode === "GKE_LOGISTICS" ? "Password" : "API secret"}
             value={preflight.env.apiSecretPresent ? "Present" : "Missing"}
           />
           <Definition
-            label="Default method"
+            label={preflight.carrierCode === "GKE_LOGISTICS" ? "Service code" : "Default method"}
             value={preflight.env.defaultShippingMethodCode}
           />
         </dl>

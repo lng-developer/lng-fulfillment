@@ -1,5 +1,6 @@
 import "@/integrations/yunexpress-oms/register";
 import "@/integrations/viettel-post/register";
+import "@/integrations/gke-logistics/register";
 
 export {
   CarrierIntegrationError,
@@ -49,6 +50,7 @@ export type {
   CarrierCredentialSaveInput,
   CarrierCredentialRuntimeStatus,
   CarrierCredentialSummary,
+  GkeLogisticsCredentialPayload,
   ResolvedCarrierCredentials,
   YunExpressOmsCredentialPayload,
 } from "./service";

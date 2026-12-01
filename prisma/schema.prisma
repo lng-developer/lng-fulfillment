@@ -145,6 +145,7 @@ enum CarrierCredentialStatus {
 enum CarrierCredentialType {
   YUNEXPRESS_OMS
   VIETTEL_POST
+  GKE_LOGISTICS
   API_KEY
   BASIC_AUTH
   OAUTH

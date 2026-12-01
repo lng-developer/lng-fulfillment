@@ -348,19 +348,22 @@ function CreateCarrierAccountModal({
               onChange={(event) => {
                 const code = event.target.value;
                 setCarrierCode(code);
-                if (code === "VIETTEL_POST" && displayName === "YunExpress") {
+                if (code === "VIETTEL_POST" && (displayName === "YunExpress" || displayName === "GKE Logistics")) {
                   setDisplayName("Viettel Post (Staging)");
                 } else if (
                   code === "YUNEXPRESS_OMS" &&
                   displayName.startsWith("Viettel Post")
                 ) {
                   setDisplayName("YunExpress");
+                } else if (code === "GKE_LOGISTICS") {
+                  setDisplayName("GKE Logistics");
                 }
               }}
               value={carrierCode}
             >
               <option value="VIETTEL_POST">Viettel Post</option>
               <option value="YUNEXPRESS_OMS">YunExpress</option>
+              <option value="GKE_LOGISTICS">GKE Logistics</option>
             </select>
           </label>
 

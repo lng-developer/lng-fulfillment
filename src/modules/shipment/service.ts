@@ -1195,6 +1195,9 @@ export async function syncShipmentTracking(
   if (shipment.status === "CANCELLED") {
     throw new AppError("CONFLICT", "Vận đơn đã hủy; không đồng bộ lại tracking cũ.", 409);
   }
+  if (shipment.carrierCode === "GKE_LOGISTICS") {
+    return syncShipmentYunTracking(tenantId, shipmentId, actor, { syncPortal: true });
+  }
   const syncStep = getTrackingSyncStep({
     actualShipAt: shipment.actualShipAt,
     portalTrackingSyncState: shipment.portalTrackingSyncState,
@@ -1240,6 +1243,33 @@ export async function syncShipmentTracking(
   return syncShipmentYunTracking(tenantId, shipmentId, actor, {
     syncPortal: syncStep !== "complete",
   });
+}
+
+export async function getShipmentCarrierLabel(tenantId: string, shipmentId: string) {
+  const shipment = await getTenantShipmentDetail(tenantId, shipmentId);
+  if (!shipment.carrierCode || !shipment.carrierShipmentId) {
+    throw new AppError("CONFLICT", "Shipment does not have a carrier order number.", 409);
+  }
+  const carrierCode = normalizeCarrierCode(shipment.carrierCode);
+  if (!isKnownCarrierCode(carrierCode)) {
+    throw new AppError("CARRIER_ERROR", "Carrier is not supported.", 400, { carrierCode });
+  }
+  const adapter = getCarrierAdapter(carrierCode);
+  const credentials = await resolveCarrierRuntimeCredentials(
+    tenantId,
+    carrierCode,
+    shipment.carrierAccountId,
+  );
+  return adapter.getLabel(
+    {
+      tenantId,
+      shipmentId,
+      carrierCode,
+      carrierShipmentId: shipment.carrierShipmentId,
+      trackingNumber: shipment.trackingNumber,
+    },
+    { tenantId, credentials },
+  );
 }
 
 async function syncShipmentYunTracking(

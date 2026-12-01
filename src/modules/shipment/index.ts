@@ -1,6 +1,7 @@
 export {
   createDraftShipment,
   executeShipment,
+  getShipmentCarrierLabel,
   getTenantShipmentDetail,
   listTenantShipments,
   prepareShipmentCarrierExecution,

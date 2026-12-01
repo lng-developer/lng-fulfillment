@@ -842,12 +842,19 @@ export async function listTrackingSyncCandidates(
   if (carrierCode === "VIETTEL_POST") {
     where.carrierCode = "VIETTEL_POST";
     where.status = { in: [...VIETTEL_POST_ACTIVE_TRACKING_STATUSES] as ShipmentStatus[] };
+  } else if (carrierCode === "GKE_LOGISTICS") {
+    where.carrierCode = "GKE_LOGISTICS";
+    where.status = { in: [...VIETTEL_POST_ACTIVE_TRACKING_STATUSES] as ShipmentStatus[] };
   } else {
     where.carrierCode = { not: null };
     where.AND = [{
       OR: [
         {
           carrierCode: "VIETTEL_POST",
+          status: { in: [...VIETTEL_POST_ACTIVE_TRACKING_STATUSES] as ShipmentStatus[] },
+        },
+        {
+          carrierCode: "GKE_LOGISTICS",
           status: { in: [...VIETTEL_POST_ACTIVE_TRACKING_STATUSES] as ShipmentStatus[] },
         },
         {
@@ -864,16 +871,18 @@ export async function listTrackingSyncCandidates(
     where,
     orderBy: { updatedAt: "asc" },
     take: limit * 10,
-    select: { id: true, actualShipAt: true, metadata: true },
+    select: { id: true, actualShipAt: true, metadata: true, carrierCode: true },
   });
 
   return rows
     .map((row) => ({
       id: row.id,
-      step: getPendingTrackingSyncStep({
-        actualShipAt: row.actualShipAt,
-        portalTrackingSyncState: getPortalTrackingSyncState(row.metadata),
-      }),
+      step: row.carrierCode === "GKE_LOGISTICS"
+        ? "yun" as const
+        : getPendingTrackingSyncStep({
+            actualShipAt: row.actualShipAt,
+            portalTrackingSyncState: getPortalTrackingSyncState(row.metadata),
+          }),
     }))
     .filter((row) => row.step !== "skip")
     .slice(0, limit);
