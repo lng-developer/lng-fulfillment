@@ -13,6 +13,7 @@ The current GKE OpenAPI documentation describes `order/create/`, `label/print/`,
 - Return one result per shipment: internal shipment ID, outcome, carrier order number, tracking number, and a safe error code/message. Never return credentials or raw vendor responses.
 - Allow partial success. A failed shipment must not erase successful carrier order numbers from other items.
 - Use bounded concurrency and a conservative batch size. Start sequentially until GKE confirms rate limits and duplicate handling.
+- The current GKE adapter maps one internal shipment to one GKE parcel. Reject `packageCount > 1` until the platform has explicit per-parcel item allocation; do not duplicate item declarations across parcels.
 - Persist each successful carrier order number immediately. On retry, skip already-created shipments unless an explicit reconciliation action confirms the remote order is absent; never blindly re-submit an ambiguous timeout.
 - Keep labels as a separate per-shipment action after creation. Label failure must not trigger a second create-order request.
 

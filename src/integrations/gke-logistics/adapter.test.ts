@@ -1,0 +1,168 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import type { CreateCarrierShipmentInput } from "@/modules/carrier/types";
+import { createGkeLogisticsAdapter, getGkeLogisticsMissingFields } from "./adapter";
+
+const config = {
+  username: "test-user",
+  password: "test-password",
+  baseUrl: "https://order.gkelogistics.com/openapi/customer",
+  serviceCode: "P10019",
+  shipperAddressNum: "AD00000019",
+  liveEnabled: true,
+};
+
+const shipmentInput = {
+  tenantId: "tenant-1",
+  shipmentId: "shipment-1",
+  orderId: "order-1",
+  externalOrderId: "merchant-order-1",
+  carrierCode: "GKE_LOGISTICS",
+  recipient: {
+    name: "Alex Customer",
+    phone: "+1 2025550100",
+    email: "alex@example.test",
+    line1: "123 Main Street",
+    city: "Los Angeles",
+    state: "CA",
+    postalCode: "90001",
+    country: "US",
+  },
+  items: [
+    {
+      shipmentItemId: "shipment-item-1",
+      orderItemId: "item-1",
+      sku: "SKU-1",
+      name: "Bag",
+      eName: "Bag",
+      cName: "书包",
+      quantity: 2,
+      weight: 0.25,
+      declaredValue: 20,
+      currencyCode: "USD",
+    },
+    {
+      shipmentItemId: "shipment-item-2",
+      orderItemId: "item-2",
+      sku: "SKU-2",
+      name: "Wallet",
+      eName: "Wallet",
+      cName: "钱包",
+      quantity: 1,
+      weight: 0.1,
+      declaredValue: 10,
+      currencyCode: "USD",
+    },
+  ],
+  metadata: {
+    weight: 0.6,
+    length: 25,
+    width: 18,
+    height: 10,
+    hsCode: "420292",
+  },
+} satisfies CreateCarrierShipmentInput;
+
+function context() {
+  return {
+    tenantId: "tenant-1",
+    credentials: { source: "tenantCredential" as const, payload: config },
+  };
+}
+
+test("maps order creation to GKE parcel_list with nested item_list", async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async (input, init) => {
+      requests.push({ url: String(input), init });
+      if (String(input).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      return Response.json({
+        code: 200,
+        success: true,
+        data: { order_num: "HGE123", tracking_num: "TRK123" },
+      });
+    },
+  });
+
+  const result = await adapter.createShipment(shipmentInput, context());
+  const createRequest = requests[1];
+  const body = JSON.parse(String(createRequest?.init?.body)) as Record<string, unknown>;
+  const parcelList = body.parcel_list as Array<Record<string, unknown>>;
+  const parcel = parcelList[0];
+  const itemList = parcel?.item_list as Array<Record<string, unknown>>;
+
+  assert.equal(requests[0]?.url, `${config.baseUrl}/auth/login/`);
+  assert.equal(createRequest?.url, `${config.baseUrl}/order/create/`);
+  assert.equal(body.customer_order_num, "merchant-order-1");
+  assert.equal(body.service_code, "P10019");
+  assert.deepEqual(body.shipper_info, { address_num: "AD00000019" });
+  assert.equal(parcelList.length, 1);
+  assert.equal(parcel?.weight, 0.6);
+  assert.equal(parcel?.length, 25);
+  assert.equal(itemList.length, 2);
+  assert.equal(itemList[0]?.export_declared, "书包");
+  assert.equal(itemList[0]?.import_declared, "Bag");
+  assert.equal(itemList[0]?.export_hscode, "420292");
+  assert.equal(itemList[0]?.qty, 2);
+  assert.equal(result.carrierShipmentId, "HGE123");
+  assert.equal(result.trackingNumber, "TRK123");
+});
+
+test("queries tracking by GKE order number and normalizes the vendor timezone", async () => {
+  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async (input, init) => {
+      requests.push({ url: String(input), init });
+      if (String(input).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      return Response.json({
+        code: 200,
+        success: true,
+        data: [{
+          order_num: "HGE123",
+          tracking_num: "TRK123",
+          track_code: "DLV",
+          track_name_en: "Delivered",
+          actual_time: "2025-11-21 21:00:45",
+          timezone: "UTC +09:00",
+          receive_country: "US",
+          location: "Los Angeles",
+          lm_track_description: "Delivered to recipient",
+          delivery_carrier: "USPS",
+        }],
+      });
+    },
+  });
+
+  const result = await adapter.getTracking({
+    tenantId: "tenant-1",
+    shipmentId: "shipment-1",
+    carrierCode: "GKE_LOGISTICS",
+    carrierShipmentId: "HGE123",
+    trackingNumber: "TRK123",
+  }, context());
+  const queryBody = JSON.parse(String(requests[1]?.init?.body)) as Record<string, unknown>;
+
+  assert.equal(requests[1]?.url, `${config.baseUrl}/query/track/`);
+  assert.deepEqual(queryBody, { num_type: 2, num: "HGE123" });
+  assert.equal(result.status, "DELIVERED");
+  assert.equal(result.events[0]?.eventTime.toISOString(), "2025-11-21T12:00:45.000Z");
+  assert.equal(result.events[0]?.location, "Los Angeles");
+  assert.equal(result.provider?.carrierCode, "USPS");
+});
+
+test("preflight rejects unsupported multi-parcel and incomplete package dimensions", () => {
+  const input = {
+    ...shipmentInput,
+    metadata: { weight: 0.6, packageCount: 2 },
+  } satisfies CreateCarrierShipmentInput;
+  const missing = getGkeLogisticsMissingFields(input, config);
+
+  assert.ok(missing.includes("package.length"));
+  assert.ok(missing.includes("package.width"));
+  assert.ok(missing.includes("package.height"));
+  assert.ok(missing.some((field) => field.startsWith("packageCount")));
+});

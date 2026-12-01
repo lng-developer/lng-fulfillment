@@ -167,10 +167,13 @@ export function getGkeLogisticsMissingFields(input: CreateCarrierShipmentInput, 
   if (!input.recipient?.country?.trim()) fields.push("recipient.country");
   if (!input.recipient?.line1?.trim()) fields.push("recipient.line1");
   if (!input.items.length) fields.push("items");
-  if (
-    !(typeof input.metadata?.weight === "number" && input.metadata.weight > 0) &&
-    input.items.some((item) => !(item.weight && item.weight > 0))
-  ) fields.push("item.weight");
+  if (getPackageWeight(input) <= 0) fields.push("package.weight");
+  for (const dimension of ["length", "width", "height"] as const) {
+    if (positiveNumber(input.metadata?.[dimension]) <= 0) fields.push(`package.${dimension}`);
+  }
+  if (positiveNumber(input.metadata?.packageCount) > 1) {
+    fields.push("packageCount (GKE currently accepts one parcel per platform shipment)");
+  }
   return [...new Set(fields)];
 }
 
@@ -200,13 +203,8 @@ function assertLive(config: GkeLogisticsConfig) {
 function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsConfig) {
   const recipient = input.recipient ?? {};
   const [firstName = "", ...lastNames] = (recipient.name ?? "").trim().split(/\s+/);
-  const totalWeight = positiveNumber(input.metadata?.weight) ||
-    input.items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0);
-  const dimensions = {
-    length: positiveNumber(input.metadata?.length),
-    width: positiveNumber(input.metadata?.width),
-    height: positiveNumber(input.metadata?.height),
-  };
+  const packageWeight = getPackageWeight(input);
+  const hsCode = readString(input.metadata?.hsCode);
   return {
     customer_order_num: input.externalOrderId,
     service_code: config.serviceCode,
@@ -227,26 +225,38 @@ function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsC
       street: recipient.line2 ?? "",
       address: [recipient.line1, recipient.line2].filter(Boolean).join(", "),
     },
-    parcel_list: input.items.map((item, index) => ({
-      parcel_num: `${input.externalOrderId}-${index + 1}`,
-      currency: item.currencyCode ?? "USD",
-      sku: item.sku ?? item.externalItemId ?? item.orderItemId,
-      sale_price: item.declaredValue ?? 0,
-      sale_currency: item.currencyCode ?? "USD",
-      sale_link: "",
-      qty: item.quantity,
-      weight: item.weight ?? (totalWeight / input.items.length),
-      length: dimensions.length,
-      width: dimensions.width,
-      height: dimensions.height,
-      remark: item.remark ?? "",
-      name: item.name ?? item.sku ?? item.orderItemId,
-      desc: item.cName ?? item.name ?? item.sku ?? "",
-      desc_en: item.eName ?? item.name ?? item.sku ?? "",
-      material: "",
-      manufacture: "",
-    })),
+    parcel_list: [{
+      parcel_num: `${input.externalOrderId}-1`,
+      weight: packageWeight,
+      length: positiveNumber(input.metadata?.length),
+      width: positiveNumber(input.metadata?.width),
+      height: positiveNumber(input.metadata?.height),
+      item_list: input.items.map((item) => ({
+        export_declared: item.cName ?? item.name ?? item.sku ?? "",
+        ...(hsCode ? { export_hscode: hsCode, import_hscode: hsCode } : {}),
+        export_price: item.declaredValue ?? 0,
+        export_price_currency: item.currencyCode ?? "USD",
+        import_declared: item.eName ?? item.name ?? item.sku ?? "",
+        import_price: item.declaredValue ?? 0,
+        import_price_currency: item.currencyCode ?? "USD",
+        sku: item.sku ?? item.externalItemId ?? item.orderItemId,
+        sale_price: item.declaredValue ?? 0,
+        sale_currency: item.currencyCode ?? "USD",
+        qty: item.quantity,
+        ...(positiveNumber(item.weight) > 0 ? { weight: positiveNumber(item.weight) } : {}),
+        remark: item.remark ?? "",
+        name: item.name ?? item.eName ?? item.cName ?? item.sku ?? item.orderItemId,
+        desc: item.cName ?? item.name ?? item.sku ?? "",
+        desc_en: item.eName ?? item.name ?? item.sku ?? "",
+        ...(item.invoiceUsage ? { uses: item.invoiceUsage } : {}),
+      })),
+    }],
   };
+}
+
+function getPackageWeight(input: CreateCarrierShipmentInput) {
+  return positiveNumber(input.metadata?.weight) ||
+    input.items.reduce((sum, item) => sum + positiveNumber(item.weight) * item.quantity, 0);
 }
 
 async function getToken(config: GkeLogisticsConfig, fetchImpl: typeof fetch, cache: Map<string, { token: string; expiresAt: number }>) {
@@ -305,7 +315,9 @@ async function request(config: GkeLogisticsConfig, path: string, token: string |
 
 function mapTrackingEvent(item: Record<string, unknown>): CarrierTrackingEvent | null {
   const rawTime = readString(item.actual_time);
-  const eventTime = rawTime ? new Date(rawTime) : null;
+  const eventTime = rawTime
+    ? parseGkeEventTime(rawTime, readString(item.timezone))
+    : null;
   if (!eventTime || Number.isNaN(eventTime.getTime())) return null;
   const message = readString(item.track_name_en) ?? readString(item.track_name) ?? readString(item.node_event);
   return {
@@ -319,6 +331,29 @@ function mapTrackingEvent(item: Record<string, unknown>): CarrierTrackingEvent |
     country: readString(item.receive_country),
     description: readString(item.lm_track_description) ?? readString(item.node_event) ?? null,
   };
+}
+
+function parseGkeEventTime(rawTime: string, timezone?: string) {
+  const local = /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?$/.exec(rawTime);
+  if (!local) return new Date(rawTime);
+
+  const offset = /^UTC\s*([+-])(\d{2}):?(\d{2})$/i.exec(timezone ?? "");
+  const sign = offset?.[1] === "-" ? -1 : 1;
+  const offsetMinutes = offset
+    ? sign * (Number(offset[2]) * 60 + Number(offset[3]))
+    : 0;
+  const milliseconds = Number((local[7] ?? "").padEnd(3, "0"));
+  return new Date(
+    Date.UTC(
+      Number(local[1]),
+      Number(local[2]) - 1,
+      Number(local[3]),
+      Number(local[4]),
+      Number(local[5]),
+      Number(local[6]),
+      milliseconds,
+    ) - offsetMinutes * 60_000,
+  );
 }
 
 function normalizeTrackingStatus(value: string): "TRACKING_PENDING" | "IN_TRANSIT" | "DELIVERED" | "EXCEPTION" | "CANCELLED" | "RETURNED" | "UNKNOWN" {

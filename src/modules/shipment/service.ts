@@ -1074,7 +1074,7 @@ export async function executeShipment(
         : "TRACKING_PENDING"
       : "TRACKING_PENDING";
     const rawActualShipAt = result.metadata?.safe?.actualShipAt;
-    const actualShipAt = prepared.carrierCode === "VIETTEL_POST" ? undefined :
+    const actualShipAt = ["VIETTEL_POST", "GKE_LOGISTICS"].includes(prepared.carrierCode) ? undefined :
       (typeof rawActualShipAt === "string" ? new Date(rawActualShipAt) : new Date());
     const updatedShipment = await updateShipmentExecutionSucceeded({
       tenantId,
@@ -2309,6 +2309,7 @@ function buildCreateCarrierShipmentInputFromDirectOrder(
         ? { insuranceOption: options.insuranceOption }
         : {}),
       ...(options?.iossNumber ? { iossNumber: options.iossNumber } : {}),
+      ...(options?.hsCode ? { hsCode: options.hsCode } : {}),
     },
   };
 }
