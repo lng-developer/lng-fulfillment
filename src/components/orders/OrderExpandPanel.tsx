@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { StatusBadge, formatStatus } from "@/components/ui/StatusBadge";
+import { ShipmentExecutionPreparation } from "@/components/shipments/ShipmentExecutionPreparation";
 import { cn } from "@/lib/utils";
 import type {
   OrderDetail,
@@ -84,6 +85,16 @@ export function OrderExpandPanel({
 
           <ActualPackageCostCard order={order} />
         </div>
+
+        <ShipmentExecutionPreparation
+          orderId={order.id}
+          orderItems={order.items.map((item) => ({
+            id: item.id,
+            name: item.title ?? item.name,
+            quantity: item.quantity,
+            sku: item.sku,
+          }))}
+        />
 
         {/* <PanelCard icon={<Truck />} title="Shipments">
           <div className="flex flex-wrap items-center gap-2">

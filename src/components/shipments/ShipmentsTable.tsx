@@ -35,6 +35,7 @@ const CARRIER_TABS = [
   { label: "Tất cả hãng", value: "" },
   { label: "YunExpress", value: "YUNEXPRESS_OMS" },
   { label: "Viettel Post", value: "VIETTEL_POST" },
+  { label: "GKE Logistics", value: "GKE_LOGISTICS" },
 ] as const;
 
 export function ShipmentsTable({
@@ -136,6 +137,8 @@ export function ShipmentsTable({
       toastSuccess(
         carrierFilter === "VIETTEL_POST"
           ? `VP: cập nhật ${result.synced} vận đơn; liên kết mới ${result.reconciliation?.reconciled ?? 0}; cần kiểm tra ${result.reconciliation?.reviewRequired ?? 0}; tài khoản lỗi ${result.reconciliation?.failedAccounts ?? 0}.`
+          : carrierFilter === "GKE_LOGISTICS"
+            ? `GKE Logistics: cập nhật ${result.synced} / ${result.attempted} vận đơn.`
           : `Đồng bộ hãng thành công: ${result.synced} / ${result.attempted} vận đơn đã cập nhật.`,
       );
       setReloadKey((k) => k + 1);
@@ -200,6 +203,8 @@ export function ShipmentsTable({
                   ? "Đồng bộ Viettel Post"
                   : carrierFilter === "YUNEXPRESS_OMS"
                     ? "Đồng bộ Yun"
+                    : carrierFilter === "GKE_LOGISTICS"
+                      ? "Đồng bộ GKE"
                     : "Đồng bộ hãng"}
               </Button>
               <Button

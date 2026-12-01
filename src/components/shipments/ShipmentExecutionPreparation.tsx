@@ -859,6 +859,35 @@ export function ShipmentExecutionPreparation({
                   />
                 </label>
               </div>
+            ) : carrierCode === "GKE_LOGISTICS" ? (
+              <div className={styles.carrierOptions}>
+                <p className={styles.notice}>
+                  Enter package measurements using the units configured for your GKE account. Weight can be left blank when item weights are already recorded.
+                </p>
+                {([
+                  ["weight", "Package weight"],
+                  ["length", "Length"],
+                  ["width", "Width"],
+                  ["height", "Height"],
+                ] as const).map(([field, label]) => (
+                  <label className={styles.field} key={field}>
+                    <span>{label}{field === "weight" ? " (optional)" : " *"}</span>
+                    <input
+                      className={styles.input}
+                      min="0.01"
+                      onChange={(event) =>
+                        setCarrierOptions((current) => ({
+                          ...current,
+                          [field]: toPositiveNumber(event.target.value),
+                        }))
+                      }
+                      placeholder="Enter value"
+                      type="number"
+                      value={carrierOptions[field] ?? ""}
+                    />
+                  </label>
+                ))}
+              </div>
             ) : null}
 
             <button
