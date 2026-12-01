@@ -610,12 +610,33 @@ export function CredentialForm({
         ) : isGkeLogistics ? (
           <div className="grid gap-4 px-6 py-5">
             {account.credential && (
-              <p className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">
-                Cấu hình đã được mã hóa trên máy chủ. Điền lại tên đăng nhập và mật khẩu để thay đổi.
-              </p>
+              <section className="grid gap-3 rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-900">
+                <div>
+                  <p className="font-semibold">Cấu hình GKE đã lưu</p>
+                  <p className="mt-1 text-emerald-800">Username và password được mã hóa trên máy chủ, không hiển thị lại. Nhập lại nếu cần thay đổi.</p>
+                </div>
+                <dl className="grid gap-2 sm:grid-cols-2">
+                  <div className="min-w-0">
+                    <dt className="font-medium text-emerald-700">API Base URL</dt>
+                    <dd className="break-all">{typeof existingConfig?.baseUrl === "string" ? existingConfig.baseUrl : "Chưa cấu hình"}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-emerald-700">Service Code</dt>
+                    <dd className="break-words">{typeof existingConfig?.serviceCode === "string" ? existingConfig.serviceCode : "Chưa cấu hình"}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-emerald-700">Shipper Address Number</dt>
+                    <dd className="break-words">{typeof existingConfig?.shipperAddressNum === "string" ? existingConfig.shipperAddressNum : "Chưa cấu hình"}</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-emerald-700">Gửi request live</dt>
+                    <dd>{existingConfig?.liveEnabled === true ? "Đang bật" : "Đang tắt"}</dd>
+                  </div>
+                </dl>
+              </section>
             )}
             <p className="text-xs text-slate-600">
-              GKE cấp username, password, mã dịch vụ và địa chỉ người gửi. API sẽ dùng tài khoản theo tenant.
+              Username/password do GKE cấp. Service Code phụ thuộc tuyến và dịch vụ đã đăng ký; Shipper Address Number là mã địa chỉ kho gửi GKE gán cho tài khoản. Các giá trị này được dùng riêng trong tenant hiện tại.
             </p>
             <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
               Username *
@@ -636,12 +657,17 @@ export function CredentialForm({
               <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                 Service code *
                 <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.serviceCode} onChange={(e) => setGkeValues((v) => ({ ...v, serviceCode: e.target.value }))} />
+                <span className="font-normal text-slate-500">Xin GKE mã dịch vụ đúng với tuyến gửi của bạn.</span>
               </label>
               <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                 Shipper address number *
                 <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.shipperAddressNum} onChange={(e) => setGkeValues((v) => ({ ...v, shipperAddressNum: e.target.value }))} />
+                <span className="font-normal text-slate-500">Mã nội bộ của địa chỉ gửi đã đăng ký với GKE, không phải địa chỉ dạng văn bản.</span>
               </label>
             </div>
+            <a className="w-fit text-xs font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900" href="https://www.gkelogistics.com/contact" rel="noreferrer" target="_blank">
+              Liên hệ GKE để xin Service Code và Shipper Address Number
+            </a>
             <label className="flex items-center gap-2.5 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-900">
               <input checked={gkeValues.liveEnabled} className="h-4 w-4" onChange={(e) => setGkeValues((v) => ({ ...v, liveEnabled: e.target.checked }))} type="checkbox" />
               Bật gửi request trực tiếp tới GKE
