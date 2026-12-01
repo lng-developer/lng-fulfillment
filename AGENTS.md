@@ -10,7 +10,7 @@ Tài liệu này là luật làm việc bắt buộc cho Codex và mọi agent t
 - Không implement application code khi task chỉ yêu cầu documentation, planning, review hoặc audit.
 - Không tạo Prisma schema, migration hoặc seed nếu task không yêu cầu rõ.
 - Không chạy production migrations.
-- Không gọi live carrier APIs.
+- Không gọi live carrier APIs, ngoại trừ probe xác thực chỉ đọc tới endpoint đăng nhập của GKE Logistics khi user yêu cầu rõ trong task hiện tại. Probe chỉ được gửi thông tin đăng nhập từ cấu hình/secret store an toàn; không dùng credential đã dán trong chat, không ghi hoặc trả access token, và không gọi endpoint tạo đơn, lấy nhãn, hủy đơn hay endpoint nghiệp vụ nào khác.
 - Không gọi API production hoặc hệ thống bên thứ ba khi chưa có phê duyệt rõ ràng.
 - Không expose secrets, tokens, API keys, passwords hoặc credentials trong code, logs, docs, commit message.
 - Không lưu plaintext secret vào database, source code hoặc tài liệu.
