@@ -14,12 +14,30 @@ const CARRIER_CODE = "GKE_LOGISTICS";
 const DEFAULT_BASE_URL = "https://order.gkelogistics.com/openapi/customer";
 const TOKEN_TTL_MS = 11 * 60 * 60 * 1000;
 
+export type GkeLogisticsShipperInfo = {
+  fullName?: string;
+  phone?: string;
+  country?: string;
+  postcode?: string;
+  province?: string;
+  city?: string;
+  address?: string;
+  company?: string;
+  email?: string;
+};
+
+export type GkeLogisticsServiceItem = {
+  serviceCode: string;
+  serviceName: string;
+};
+
 export type GkeLogisticsConfig = {
   username: string;
   password: string;
   baseUrl: string;
   serviceCode: string;
-  shipperAddressNum: string;
+  shipperAddressNum?: string;
+  shipperInfo?: GkeLogisticsShipperInfo;
   liveEnabled: boolean;
 };
 
@@ -47,7 +65,8 @@ export function createGkeLogisticsAdapter(options: AdapterOptions = {}): Carrier
       baseUrl: readString(payload?.baseUrl) ?? fallback?.baseUrl ?? DEFAULT_BASE_URL,
       serviceCode: readString(payload?.serviceCode) ?? fallback?.serviceCode ?? "",
       shipperAddressNum:
-        readString(payload?.shipperAddressNum) ?? fallback?.shipperAddressNum ?? "",
+        readString(payload?.shipperAddressNum) ?? fallback?.shipperAddressNum,
+      shipperInfo: readShipperInfo(payload?.shipperInfo) ?? fallback?.shipperInfo,
       liveEnabled:
         typeof payload?.liveEnabled === "boolean"
           ? payload.liveEnabled
@@ -177,14 +196,72 @@ export function getGkeLogisticsMissingFields(input: CreateCarrierShipmentInput, 
   return [...new Set(fields)];
 }
 
+export async function fetchGkeLogisticsServices(
+  config: Pick<GkeLogisticsConfig, "username" | "password" | "baseUrl">,
+  fetchImpl: typeof fetch = fetch,
+): Promise<GkeLogisticsServiceItem[]> {
+  const missing = [
+    ...(!config.username.trim() ? ["username"] : []),
+    ...(!config.password.trim() ? ["password"] : []),
+    ...(!validBaseUrl(config.baseUrl) ? ["baseUrl"] : []),
+  ];
+  if (missing.length) {
+    throw carrierError("AUTHENTICATION_FAILED", "GKE Logistics configuration is incomplete.", false, 400, { missing });
+  }
+  const token = await getToken(
+    { ...config, serviceCode: "", liveEnabled: true },
+    fetchImpl,
+    new Map(),
+  );
+  const envelope = await request(config, "get/services/", token, undefined, fetchImpl, "GET");
+  const rows = Array.isArray(envelope.data) ? envelope.data : [];
+  return rows
+    .filter(isRecord)
+    .map((row) => {
+      const serviceCode = readString(row.service_code);
+      if (!serviceCode) return null;
+      return {
+        serviceCode,
+        serviceName: readString(row.service_name) ?? serviceCode,
+      };
+    })
+    .filter((item): item is GkeLogisticsServiceItem => item !== null);
+}
+
+const REQUIRED_SHIPPER_INFO_FIELDS = [
+  "fullName",
+  "phone",
+  "country",
+  "postcode",
+  "province",
+  "city",
+  "address",
+] as const;
+
+function hasAnyShipperInfo(shipperInfo?: GkeLogisticsShipperInfo) {
+  if (!shipperInfo) return false;
+  return Object.values(shipperInfo).some((value) => typeof value === "string" && value.trim().length > 0);
+}
+
 function getMissingConfig(config: GkeLogisticsConfig) {
-  return [
+  const missing = [
     ...(!config.username.trim() ? ["username"] : []),
     ...(!config.password.trim() ? ["password"] : []),
     ...(!config.serviceCode.trim() ? ["serviceCode"] : []),
-    ...(!config.shipperAddressNum.trim() ? ["shipperAddressNum"] : []),
     ...(!validBaseUrl(config.baseUrl) ? ["baseUrl"] : []),
   ];
+  if (!config.shipperAddressNum?.trim()) {
+    if (!hasAnyShipperInfo(config.shipperInfo)) {
+      missing.push("shipperAddressNum or shipperInfo");
+    } else {
+      for (const field of REQUIRED_SHIPPER_INFO_FIELDS) {
+        if (!config.shipperInfo?.[field]?.trim()) {
+          missing.push(`shipperInfo.${field}`);
+        }
+      }
+    }
+  }
+  return missing;
 }
 
 function assertCreateInput(input: CreateCarrierShipmentInput, config: GkeLogisticsConfig) {
@@ -200,15 +277,35 @@ function assertLive(config: GkeLogisticsConfig) {
   if (missing.length) throw carrierError("AUTHENTICATION_FAILED", "GKE Logistics configuration is incomplete.", false, 503, { missing });
 }
 
+function buildShipperInfo(config: GkeLogisticsConfig) {
+  const addressNum = readString(config.shipperAddressNum);
+  if (addressNum) return { address_num: addressNum };
+  if (!hasAnyShipperInfo(config.shipperInfo)) return undefined;
+  const info = config.shipperInfo!;
+  return {
+    full_name: info.fullName ?? "",
+    phone: info.phone ?? "",
+    mobile: info.phone ?? "",
+    country: (info.country ?? "").toUpperCase(),
+    postcode: info.postcode ?? "",
+    province: info.province ?? "",
+    city: info.city ?? "",
+    address: info.address ?? "",
+    ...(info.company ? { company: info.company } : {}),
+    ...(info.email ? { email: info.email } : {}),
+  };
+}
+
 function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsConfig) {
   const recipient = input.recipient ?? {};
   const [firstName = "", ...lastNames] = (recipient.name ?? "").trim().split(/\s+/);
   const packageWeight = getPackageWeight(input);
   const hsCode = readString(input.metadata?.hsCode);
+  const shipperInfo = buildShipperInfo(config);
   return {
     customer_order_num: input.externalOrderId,
     service_code: config.serviceCode,
-    shipper_info: { address_num: config.shipperAddressNum },
+    ...(shipperInfo ? { shipper_info: shipperInfo } : {}),
     consignee_info: {
       full_name: recipient.name,
       first_name: firstName,
@@ -278,18 +375,25 @@ async function post(config: GkeLogisticsConfig, path: string, token: string, bod
   return request(config, path, token, body, fetchImpl);
 }
 
-async function request(config: GkeLogisticsConfig, path: string, token: string | undefined, body: unknown, fetchImpl: typeof fetch): Promise<GkeEnvelope> {
+async function request(
+  config: Pick<GkeLogisticsConfig, "baseUrl">,
+  path: string,
+  token: string | undefined,
+  body: unknown,
+  fetchImpl: typeof fetch,
+  method: "POST" | "GET" = "POST",
+): Promise<GkeEnvelope> {
   const url = `${config.baseUrl.replace(/\/+$/, "")}/${path}`;
   let response: Response;
   try {
     response = await fetchImpl(url, {
-      method: "POST",
+      method,
       headers: {
         accept: "application/json",
-        "content-type": "application/json",
+        ...(method === "POST" ? { "content-type": "application/json" } : {}),
         ...(token ? { authorization: `Bearer ${token}` } : {}),
       },
-      body: JSON.stringify(body),
+      ...(method === "POST" ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(15000),
     });
   } catch {
@@ -303,11 +407,21 @@ async function request(config: GkeLogisticsConfig, path: string, token: string |
   }
   if (!response.ok || envelope.success === false || (typeof envelope.code === "number" && envelope.code !== 200)) {
     const unauthorized = response.status === 401 || response.status === 403;
+    const rawDetail =
+      readString(envelope.detail) ??
+      readString((envelope as Record<string, unknown>).msg) ??
+      readString((envelope as Record<string, unknown>).message);
+    const safeDetail = rawDetail ? rawDetail.slice(0, 300) : undefined;
     throw carrierError(
       unauthorized ? "AUTHENTICATION_FAILED" : "REMOTE_REJECTED",
-      path === "auth/login/" ? "GKE Logistics authentication failed." : "GKE Logistics rejected the request.",
+      path === "auth/login/"
+        ? "GKE Logistics authentication failed."
+        : safeDetail
+          ? `GKE Logistics rejected the request: ${safeDetail}`
+          : "GKE Logistics rejected the request.",
       response.status >= 500 || response.status === 429,
       response.status || 502,
+      safeDetail ? { detail: [safeDetail] } : undefined,
     );
   }
   return envelope;
@@ -395,6 +509,30 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function readShipperInfo(value: unknown): GkeLogisticsShipperInfo | undefined {
+  let parsed = value;
+  if (typeof parsed === "string" && parsed.trim()) {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return undefined;
+    }
+  }
+  if (!isRecord(parsed)) return undefined;
+  const info: GkeLogisticsShipperInfo = {
+    ...(readString(parsed.fullName) ? { fullName: readString(parsed.fullName) } : {}),
+    ...(readString(parsed.phone) ? { phone: readString(parsed.phone) } : {}),
+    ...(readString(parsed.country) ? { country: readString(parsed.country) } : {}),
+    ...(readString(parsed.postcode) ? { postcode: readString(parsed.postcode) } : {}),
+    ...(readString(parsed.province) ? { province: readString(parsed.province) } : {}),
+    ...(readString(parsed.city) ? { city: readString(parsed.city) } : {}),
+    ...(readString(parsed.address) ? { address: readString(parsed.address) } : {}),
+    ...(readString(parsed.company) ? { company: readString(parsed.company) } : {}),
+    ...(readString(parsed.email) ? { email: readString(parsed.email) } : {}),
+  };
+  return Object.keys(info).length ? info : undefined;
 }
 
 function readString(value: unknown) {

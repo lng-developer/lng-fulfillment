@@ -128,19 +128,70 @@ export async function saveViettelPostCredential(
   return { success: true as const, data: {} };
 }
 
+export type GkeLogisticsShipperInfo = {
+  fullName?: string;
+  phone?: string;
+  country?: string;
+  postcode?: string;
+  province?: string;
+  city?: string;
+  address?: string;
+  company?: string;
+  email?: string;
+};
+
+export type GkeLogisticsServiceItem = {
+  serviceCode: string;
+  serviceName: string;
+};
+
 export type GkeLogisticsCredentialFormValues = {
   username: string;
   password: string;
   baseUrl: string;
   serviceCode: string;
-  shipperAddressNum: string;
+  shipperAddressNum?: string;
+  shipperInfo?: GkeLogisticsShipperInfo;
   liveEnabled: boolean;
 };
+
+export async function fetchGkeLogisticsServices(
+  carrierAccountId: string,
+  input?: {
+    username?: string;
+    password?: string;
+    baseUrl?: string;
+  },
+): Promise<GkeLogisticsServiceItem[]> {
+  const result = await apiFetch<ApiSuccess<{ services: GkeLogisticsServiceItem[] }>>(
+    `/api/tenants/current/carrier-accounts/${carrierAccountId}/gke-services`,
+    {
+      method: "POST",
+      body: JSON.stringify(input ?? {}),
+    },
+  );
+  return result.data.services;
+}
 
 export async function saveGkeLogisticsCredential(
   carrierAccountId: string,
   values: GkeLogisticsCredentialFormValues,
 ) {
+  const { shipperAddressNum, shipperInfo, ...rest } = values;
+  const cleanedShipperInfo = shipperInfo
+    ? Object.fromEntries(
+        Object.entries(shipperInfo).filter(
+          ([, v]) => typeof v === "string" && v.trim().length > 0,
+        ),
+      )
+    : undefined;
+  const credentials = {
+    ...rest,
+    ...(shipperAddressNum?.trim() ? { shipperAddressNum: shipperAddressNum.trim() } : {}),
+    ...(!shipperAddressNum?.trim() && cleanedShipperInfo && Object.keys(cleanedShipperInfo).length > 0
+      ? { shipperInfo: cleanedShipperInfo }
+      : {}),
+  };
   await apiFetch<ApiSuccess<unknown>>(
     `/api/tenants/current/carrier-accounts/${carrierAccountId}/credentials`,
     {
@@ -148,7 +199,7 @@ export async function saveGkeLogisticsCredential(
       body: JSON.stringify({
         credentialType: "GKE_LOGISTICS",
         mode: "encryptedPayload",
-        credentials: values,
+        credentials,
       }),
     },
   );

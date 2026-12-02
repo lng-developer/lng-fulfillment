@@ -13,6 +13,12 @@ import {
   getYunExpressOmsConfig,
   validateYunExpressLiveConfig,
 } from "@/integrations/yunexpress-oms/config";
+import {
+  fetchGkeLogisticsServices,
+  type GkeLogisticsServiceItem,
+  type GkeLogisticsShipperInfo,
+} from "@/integrations/gke-logistics/adapter";
+import { mapCarrierErrorToAppError } from "./errors";
 import { AppError } from "@/shared/errors";
 import type {
   CarrierRuntimeCredentials,
@@ -96,6 +102,7 @@ const GKE_LOGISTICS_CREDENTIAL_KEYS = [
   "baseUrl",
   "serviceCode",
   "shipperAddressNum",
+  "shipperInfo",
   "liveEnabled",
 ] as const;
 
@@ -207,7 +214,8 @@ export type GkeLogisticsCredentialPayload = {
   password: string;
   baseUrl: string;
   serviceCode: string;
-  shipperAddressNum: string;
+  shipperAddressNum?: string;
+  shipperInfo?: GkeLogisticsShipperInfo;
   liveEnabled: boolean;
 };
 
@@ -333,6 +341,7 @@ function extractSafeCredentialConfig(
         baseUrl: typeof p.baseUrl === "string" ? p.baseUrl : undefined,
         serviceCode: typeof p.serviceCode === "string" ? p.serviceCode : undefined,
         shipperAddressNum: typeof p.shipperAddressNum === "string" ? p.shipperAddressNum : undefined,
+        shipperInfo: isObject(p.shipperInfo) ? p.shipperInfo : undefined,
         liveEnabled: typeof p.liveEnabled === "boolean" ? p.liveEnabled : undefined,
       };
     }
@@ -1103,12 +1112,15 @@ function normalizeGkeLogisticsRuntimePayload(
     });
   }
   const credentials = payload as Record<string, unknown>;
+  const shipperAddressNum = optionalRuntimeString(credentials.shipperAddressNum, "");
+  const shipperInfo = normalizeGkeShipperInfo(credentials.shipperInfo);
   return {
     username: requireRuntimeString(credentials.username, "username", "GKE_LOGISTICS"),
     password: requireRuntimeString(credentials.password, "password", "GKE_LOGISTICS"),
     baseUrl: requireRuntimeString(credentials.baseUrl, "baseUrl", "GKE_LOGISTICS"),
     serviceCode: requireRuntimeString(credentials.serviceCode, "serviceCode", "GKE_LOGISTICS"),
-    shipperAddressNum: requireRuntimeString(credentials.shipperAddressNum, "shipperAddressNum", "GKE_LOGISTICS"),
+    ...(shipperAddressNum ? { shipperAddressNum } : {}),
+    ...(shipperInfo ? { shipperInfo: JSON.stringify(shipperInfo) } : {}),
     liveEnabled: optionalRuntimeBoolean(credentials.liveEnabled, false),
   };
 }
@@ -1254,6 +1266,56 @@ function validateViettelPostCredentialPayload(
   };
 }
 
+const GKE_SHIPPER_INFO_KEYS = [
+  "fullName",
+  "phone",
+  "country",
+  "postcode",
+  "province",
+  "city",
+  "address",
+  "company",
+  "email",
+] as const;
+
+const GKE_REQUIRED_SHIPPER_INFO_KEYS = [
+  "fullName",
+  "phone",
+  "country",
+  "postcode",
+  "province",
+  "city",
+  "address",
+] as const;
+
+function normalizeGkeShipperInfo(value: unknown): GkeLogisticsShipperInfo | undefined {
+  if (!isObject(value)) return undefined;
+  const info: GkeLogisticsShipperInfo = {};
+  for (const key of GKE_SHIPPER_INFO_KEYS) {
+    const raw = (value as Record<string, unknown>)[key];
+    if (typeof raw === "string" && raw.trim()) {
+      info[key] = raw.trim();
+    }
+  }
+  return Object.keys(info).length ? info : undefined;
+}
+
+function assertValidGkeBaseUrl(value: unknown): string {
+  const baseUrl = validateUrl(value, "baseUrl");
+  const parsed = new URL(baseUrl);
+  if (
+    parsed.protocol !== "https:" ||
+    (parsed.hostname !== "gkelogistics.com" && !parsed.hostname.endsWith(".gkelogistics.com"))
+  ) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "baseUrl must use a GKE Logistics HTTPS endpoint.",
+      400,
+    );
+  }
+  return baseUrl;
+}
+
 function validateGkeLogisticsCredentialPayload(
   value: unknown,
 ): GkeLogisticsCredentialPayload {
@@ -1262,15 +1324,36 @@ function validateGkeLogisticsCredentialPayload(
   }
   const credentials = value as Record<string, unknown>;
   assertAllowedKeys(credentials, [...GKE_LOGISTICS_CREDENTIAL_KEYS]);
-  const baseUrl = validateUrl(credentials.baseUrl, "baseUrl");
-  const hostname = new URL(baseUrl).hostname;
-  if (
-    new URL(baseUrl).protocol !== "https:" ||
-    (hostname !== "gkelogistics.com" && !hostname.endsWith(".gkelogistics.com"))
-  ) {
+  const baseUrl = assertValidGkeBaseUrl(credentials.baseUrl);
+  const shipperAddressNum = validateOptionalSecretString(
+    credentials.shipperAddressNum,
+    "shipperAddressNum",
+  );
+  let shipperInfo: GkeLogisticsShipperInfo | undefined;
+  if (credentials.shipperInfo !== undefined && credentials.shipperInfo !== null) {
+    if (!isObject(credentials.shipperInfo)) {
+      throw new AppError("VALIDATION_ERROR", "shipperInfo must be an object.", 400);
+    }
+    assertAllowedKeys(credentials.shipperInfo as Record<string, unknown>, [
+      ...GKE_SHIPPER_INFO_KEYS,
+    ]);
+    shipperInfo = normalizeGkeShipperInfo(credentials.shipperInfo);
+    if (!shipperAddressNum && shipperInfo) {
+      for (const field of GKE_REQUIRED_SHIPPER_INFO_KEYS) {
+        if (!shipperInfo[field]) {
+          throw new AppError(
+            "VALIDATION_ERROR",
+            `shipperInfo.${field} is required when shipperAddressNum is not provided.`,
+            400,
+          );
+        }
+      }
+    }
+  }
+  if (!shipperAddressNum && !shipperInfo) {
     throw new AppError(
       "VALIDATION_ERROR",
-      "baseUrl must use a GKE Logistics HTTPS endpoint.",
+      "Provide either shipperAddressNum or shipperInfo.",
       400,
     );
   }
@@ -1279,9 +1362,60 @@ function validateGkeLogisticsCredentialPayload(
     password: validateRequiredSecretString(credentials.password, "password"),
     baseUrl,
     serviceCode: validateRequiredSecretString(credentials.serviceCode, "serviceCode"),
-    shipperAddressNum: validateRequiredSecretString(credentials.shipperAddressNum, "shipperAddressNum"),
+    ...(shipperAddressNum ? { shipperAddressNum } : {}),
+    ...(shipperInfo ? { shipperInfo } : {}),
     liveEnabled: validateOptionalBoolean(credentials.liveEnabled, false, "liveEnabled"),
   };
+}
+
+export async function listGkeLogisticsServicesForAccount(
+  tenantId: string,
+  carrierAccountId: string,
+  actorUserId: string,
+  input?: {
+    username?: unknown;
+    password?: unknown;
+    baseUrl?: unknown;
+  },
+): Promise<GkeLogisticsServiceItem[]> {
+  await assertCanManageCarrierCredentials(tenantId, actorUserId);
+  const account = await findCarrierAccountSummaryRecord(tenantId, carrierAccountId);
+  if (!account || account.carrierCode !== "GKE_LOGISTICS") {
+    throw new AppError("NOT_FOUND", "GKE Logistics carrier account not found.", 404);
+  }
+
+  let savedPayload: Record<string, unknown> | null = null;
+  const existingCredential = await findCarrierCredentialRecord(tenantId, carrierAccountId);
+  if (existingCredential?.encryptedPayload) {
+    const decrypted = decryptCarrierCredentialPayload(existingCredential.encryptedPayload);
+    if (isObject(decrypted)) savedPayload = decrypted as Record<string, unknown>;
+  }
+
+  const username =
+    validateOptionalSecretString(input?.username, "username") ??
+    (typeof savedPayload?.username === "string" ? savedPayload.username.trim() : undefined);
+  const password =
+    validateOptionalSecretString(input?.password, "password") ??
+    (typeof savedPayload?.password === "string" ? savedPayload.password.trim() : undefined);
+  const rawBaseUrl =
+    validateOptionalSecretString(input?.baseUrl, "baseUrl") ??
+    (typeof savedPayload?.baseUrl === "string" ? savedPayload.baseUrl.trim() : undefined) ??
+    "https://order.gkelogistics.com/openapi/customer";
+
+  if (!username || !password) {
+    throw new AppError(
+      "VALIDATION_ERROR",
+      "GKE username and password are required to fetch services.",
+      400,
+    );
+  }
+  const baseUrl = assertValidGkeBaseUrl(rawBaseUrl);
+
+  try {
+    return await fetchGkeLogisticsServices({ username, password, baseUrl });
+  } catch (error) {
+    throw mapCarrierErrorToAppError(error);
+  }
 }
 
 function validateOptionalSecretString(value: unknown, field: string): string | undefined {

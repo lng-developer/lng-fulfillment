@@ -98,7 +98,7 @@ export type ShipOrderSubmitInput = {
   autoPrint?: boolean;
   labelMode?: "single" | "double";
   environment: ShipEnvironment;
-  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST";
+  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS";
   carrierAccountId?: string | null;
   options: ShipOrderOptions;
 };
@@ -114,9 +114,10 @@ export function ShipOrderModal({
   onClose: () => void;
   onSubmit: (input: ShipOrderSubmitInput) => void;
 }) {
-  const [carrierCode, setCarrierCode] = useState<"YUNEXPRESS_OMS" | "VIETTEL_POST">("VIETTEL_POST");
+  const [carrierCode, setCarrierCode] = useState<"YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS">("VIETTEL_POST");
   const [carrierAccounts, setCarrierAccounts] = useState<CarrierAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [selectedGkeAccountId, setSelectedGkeAccountId] = useState<string | null>(null);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [environment, setEnvironment] = useState<ShipEnvironment>("live");
   const [hasSubmitted, setHasSubmitted] = useState(false);
@@ -145,6 +146,10 @@ export function ShipOrderModal({
 
   const viettelPostAccounts = useMemo(
     () => carrierAccounts.filter((a) => a.carrierCode === "VIETTEL_POST"),
+    [carrierAccounts],
+  );
+  const gkeAccounts = useMemo(
+    () => carrierAccounts.filter((a) => a.carrierCode === "GKE_LOGISTICS"),
     [carrierAccounts],
   );
 
@@ -191,6 +196,13 @@ export function ShipOrderModal({
         if (defaultVp) {
           setSelectedAccountId(defaultVp.id);
         }
+        const activeGke = accounts.filter(
+          (a) => a.carrierCode === "GKE_LOGISTICS" && a.status === "ACTIVE",
+        );
+        const defaultGke = activeGke.find((a) => a.isDefault) || activeGke[0];
+        if (defaultGke) {
+          setSelectedGkeAccountId(defaultGke.id);
+        }
       })
       .catch(() => {})
       .finally(() => {
@@ -200,7 +212,7 @@ export function ShipOrderModal({
     return () => controller.abort();
   }, []);
 
-  const handleSelectCarrier = (code: "YUNEXPRESS_OMS" | "VIETTEL_POST") => {
+  const handleSelectCarrier = (code: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS") => {
     setCarrierCode(code);
     if (code === "VIETTEL_POST" && !selectedAccountId) {
       const active = viettelPostAccounts.find((a) => a.status === "ACTIVE");
@@ -209,6 +221,9 @@ export function ShipOrderModal({
       } else if (viettelPostAccounts.length > 0) {
         setSelectedAccountId(viettelPostAccounts[0].id);
       }
+    } else if (code === "GKE_LOGISTICS" && !selectedGkeAccountId) {
+      const active = gkeAccounts.find((a) => a.status === "ACTIVE") || gkeAccounts[0];
+      if (active) setSelectedGkeAccountId(active.id);
     }
   };
 
@@ -218,7 +233,8 @@ export function ShipOrderModal({
       phoneInvalid ||
       vpDeclarationInvalid ||
       (carrierCode === "YUNEXPRESS_OMS" && iossMissing) ||
-      (carrierCode === "VIETTEL_POST" && !selectedAccountId && viettelPostAccounts.length > 0)
+      (carrierCode === "VIETTEL_POST" && !selectedAccountId && viettelPostAccounts.length > 0) ||
+      (carrierCode === "GKE_LOGISTICS" && !selectedGkeAccountId && gkeAccounts.length > 0)
     ) {
       return;
     }
@@ -239,7 +255,12 @@ export function ShipOrderModal({
       autoPrint, labelMode,
       environment,
       carrierCode,
-      carrierAccountId: carrierCode === "VIETTEL_POST" ? selectedAccountId : null,
+      carrierAccountId:
+        carrierCode === "VIETTEL_POST"
+          ? selectedAccountId
+          : carrierCode === "GKE_LOGISTICS"
+            ? selectedGkeAccountId
+            : null,
       options,
     });
   };
@@ -288,7 +309,12 @@ export function ShipOrderModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-slate-900">
-                  Đóng gói & Tạo vận đơn {carrierCode === "VIETTEL_POST" ? "(Viettel Post)" : "(YunExpress)"}
+                  Đóng gói & Tạo vận đơn{" "}
+                  {carrierCode === "VIETTEL_POST"
+                    ? "(Viettel Post)"
+                    : carrierCode === "GKE_LOGISTICS"
+                      ? "(GKE Logistics)"
+                      : "(YunExpress)"}
                 </h2>
                 <span
                   className={cn(
@@ -324,7 +350,7 @@ export function ShipOrderModal({
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-2">
               Hãng vận chuyển (Carrier)
             </div>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2.5">
               <button
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
@@ -341,6 +367,21 @@ export function ShipOrderModal({
               </button>
 
               <button
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
+                  carrierCode === "GKE_LOGISTICS"
+                    ? "bg-white text-indigo-700 border-indigo-300 shadow-sm ring-2 ring-indigo-500/20"
+                    : "bg-slate-100/60 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900",
+                )}
+                disabled={controlsDisabled}
+                onClick={() => handleSelectCarrier("GKE_LOGISTICS")}
+                type="button"
+              >
+                <Truck className="h-4 w-4" />
+                <span>GKE Logistics</span>
+              </button>
+
+              <button
                 className="flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold border bg-slate-100/40 text-slate-400 border-slate-200 cursor-not-allowed opacity-60"
                 disabled={true}
                 title="Kết nối YunExpress đã bị tắt"
@@ -350,6 +391,36 @@ export function ShipOrderModal({
                 <span>YunExpress (Đã tắt)</span>
               </button>
             </div>
+
+            {carrierCode === "GKE_LOGISTICS" && (
+              <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 animate-in fade-in duration-150">
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="text-xs font-semibold text-indigo-900 flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
+                    Tài khoản kết nối GKE Logistics:
+                  </label>
+                  <span className="text-[11px] font-medium text-indigo-700">
+                    GKE OpenAPI
+                  </span>
+                </div>
+                <select
+                  className="h-9 w-full rounded-md border border-indigo-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  disabled={controlsDisabled || loadingAccounts}
+                  onChange={(e) => setSelectedGkeAccountId(e.target.value || null)}
+                  value={selectedGkeAccountId ?? ""}
+                >
+                  {gkeAccounts.length === 0 ? (
+                    <option value="">(Chưa có tài khoản GKE Logistics nào)</option>
+                  ) : (
+                    gkeAccounts.map((acc) => (
+                      <option key={acc.id} value={acc.id}>
+                        {acc.displayName} {acc.isDefault ? "★ (Mặc định)" : ""} ({acc.status})
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
 
             {carrierCode === "VIETTEL_POST" && (
               <div className="mt-3 rounded-lg border border-rose-200 bg-rose-50/60 p-3 animate-in fade-in duration-150">
@@ -713,7 +784,8 @@ export function ShipOrderModal({
               phoneInvalid ||
       vpDeclarationInvalid ||
               (carrierCode === "YUNEXPRESS_OMS" && iossMissing) ||
-              (carrierCode === "VIETTEL_POST" && !selectedAccountId && viettelPostAccounts.length > 0)
+              (carrierCode === "VIETTEL_POST" && !selectedAccountId && viettelPostAccounts.length > 0) ||
+              (carrierCode === "GKE_LOGISTICS" && !selectedGkeAccountId && gkeAccounts.length > 0)
             }
             isLoading={hasSubmitted}
             leftIcon={
@@ -729,10 +801,14 @@ export function ShipOrderModal({
             {hasSubmitted
               ? carrierCode === "VIETTEL_POST"
                 ? "Đang gửi đơn sang Viettel Post..."
-                : "Đang tạo vận đơn & nhãn..."
+                : carrierCode === "GKE_LOGISTICS"
+                  ? "Đang gửi đơn sang GKE Logistics..."
+                  : "Đang tạo vận đơn & nhãn..."
               : carrierCode === "VIETTEL_POST"
                 ? (detail?.vpSubmission && detail.vpSubmission.attempt > 1 ? "Gửi lại Viettel Post" : "Tạo vận đơn Viettel Post")
-                : "Xác nhận đóng hàng & Lấy nhãn"}
+                : carrierCode === "GKE_LOGISTICS"
+                  ? "Tạo vận đơn GKE Logistics"
+                  : "Xác nhận đóng hàng & Lấy nhãn"}
           </Button>
         </div>
       </div>

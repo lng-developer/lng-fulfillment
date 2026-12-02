@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import type { CreateCarrierShipmentInput } from "@/modules/carrier/types";
-import { createGkeLogisticsAdapter, getGkeLogisticsMissingFields } from "./adapter";
+import {
+  createGkeLogisticsAdapter,
+  fetchGkeLogisticsServices,
+  getGkeLogisticsMissingFields,
+} from "./adapter";
 
 const config = {
   username: "test-user",
@@ -165,4 +169,93 @@ test("preflight rejects unsupported multi-parcel and incomplete package dimensio
   assert.ok(missing.includes("package.width"));
   assert.ok(missing.includes("package.height"));
   assert.ok(missing.some((field) => field.startsWith("packageCount")));
+});
+
+test("fetches GKE service list using GET get/services/", async () => {
+  const requests: Array<{ url: string; method?: string }> = [];
+  const services = await fetchGkeLogisticsServices(
+    {
+      username: config.username,
+      password: config.password,
+      baseUrl: config.baseUrl,
+    },
+    async (input, init) => {
+      requests.push({ url: String(input), method: init?.method });
+      if (String(input).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      return Response.json({
+        code: 200,
+        success: true,
+        data: [
+          { service_code: "P10019", service_name: "US Express" },
+          { service_code: "P10023", service_name: "US Standard" },
+        ],
+      });
+    },
+  );
+
+  assert.deepEqual(requests, [
+    { url: `${config.baseUrl}/auth/login/`, method: "POST" },
+    { url: `${config.baseUrl}/get/services/`, method: "GET" },
+  ]);
+  assert.deepEqual(services, [
+    { serviceCode: "P10019", serviceName: "US Express" },
+    { serviceCode: "P10023", serviceName: "US Standard" },
+  ]);
+});
+
+test("requires shipperAddressNum or manual shipperInfo and sends flat AddressInfo", async () => {
+  const missing = getGkeLogisticsMissingFields(shipmentInput, {
+    username: config.username,
+    password: config.password,
+    baseUrl: config.baseUrl,
+    serviceCode: config.serviceCode,
+    liveEnabled: true,
+  });
+  assert.ok(missing.includes("shipperAddressNum or shipperInfo"));
+
+  const bodies: Array<Record<string, unknown>> = [];
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async (input, init) => {
+      if (String(input).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      bodies.push(JSON.parse(String(init?.body)) as Record<string, unknown>);
+      return Response.json({ code: 200, success: true, data: { order_num: "HGE999" } });
+    },
+  });
+
+  await adapter.createShipment(shipmentInput, {
+    tenantId: "tenant-1",
+    credentials: {
+      source: "tenantCredential",
+      payload: {
+        username: config.username,
+        password: config.password,
+        baseUrl: config.baseUrl,
+        serviceCode: config.serviceCode,
+        liveEnabled: true,
+        shipperInfo: JSON.stringify({
+          fullName: "Warehouse A",
+          phone: "13800138000",
+          country: "CN",
+          postcode: "518000",
+          province: "GD",
+          city: "Shenzhen",
+          address: "101 Logistics Rd",
+        }),
+      },
+    },
+  });
+  assert.deepEqual(bodies[0]?.shipper_info, {
+    full_name: "Warehouse A",
+    phone: "13800138000",
+    mobile: "13800138000",
+    country: "CN",
+    postcode: "518000",
+    province: "GD",
+    city: "Shenzhen",
+    address: "101 Logistics Rd",
+  });
 });

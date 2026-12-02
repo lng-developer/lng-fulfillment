@@ -614,6 +614,73 @@ export async function shipOrderWithViettelPost(
   };
 }
 
+async function shipOrderWithGkeLogistics(
+  tenantId: string,
+  input: ShipOrderInput,
+  actor: ShipmentActor,
+): Promise<ShipOrderResult> {
+  const order = await getDirectShipOrderPreparation(tenantId, input.orderId);
+  if (!order) {
+    throw new AppError("NOT_FOUND", "Order not found.", 404);
+  }
+  if (!DIRECT_SHIP_ORDER_STATUSES.includes(order.status as never)) {
+    const message =
+      order.status === "RECEIVED"
+        ? "Đơn hàng đang ở trạng thái Chờ sản xuất / QC. Vui lòng bấm QC Pass (Sẵn sàng ship) trước khi tạo vận đơn."
+        : "Order cannot be shipped from its current status.";
+    throw new AppError("CONFLICT", message, 409, {
+      orderStatus: order.status,
+      allowedStatuses: [...DIRECT_SHIP_ORDER_STATUSES],
+    });
+  }
+  if (!order.items.length) {
+    throw new AppError("CONFLICT", "Order must have items.", 409);
+  }
+
+  const draft = await createDraftShipment(
+    tenantId,
+    {
+      orderId: input.orderId,
+      items: order.items.map((item) => ({
+        orderItemId: item.id,
+        quantity: item.quantity,
+      })),
+    },
+    actor,
+  );
+  const executed = await executeShipment(
+    tenantId,
+    draft.id,
+    {
+      carrierCode: "GKE_LOGISTICS",
+      carrierAccountId: input.carrierAccountId ?? null,
+      environment: input.environment,
+      options: input.options,
+    },
+    actor,
+  );
+
+  return {
+    shipment: {
+      id: executed.shipment.id,
+      orderId: executed.shipment.orderId,
+      status: executed.shipment.status,
+      carrierCode: executed.shipment.carrierCode,
+      carrierAccountId: executed.shipment.carrierAccountId,
+      carrierShipmentId: executed.shipment.carrierShipmentId,
+      trackingNumber: executed.shipment.trackingNumber,
+      labelUrl: executed.shipment.labelUrl,
+      createdAt: executed.shipment.createdAt,
+      updatedAt: executed.shipment.updatedAt,
+    },
+    carrierCode: executed.carrierCode,
+    carrierAccountId: executed.carrierAccountId,
+    orderId: input.orderId,
+    orderStatus: "IN_PROCESSING",
+    environment: input.environment,
+  };
+}
+
 export async function shipOrderDirect(
   tenantId: string,
   input: ShipOrderInput,
@@ -625,6 +692,9 @@ export async function shipOrderDirect(
       "Kết nối YunExpress đã bị tắt. Vui lòng sử dụng Viettel Post.",
       400,
     );
+  }
+  if (input.carrierCode === "GKE_LOGISTICS") {
+    return shipOrderWithGkeLogistics(tenantId, input, actor);
   }
   return shipOrderWithViettelPost(tenantId, input, actor);
 }
@@ -2441,7 +2511,7 @@ function applyYunEnvironmentOverride<T extends { payload: Record<string, unknown
   credentials: T,
   environment?: ShipmentYunEnvironment,
 ): T {
-  if (!environment) {
+  if (!environment || (credentials as { carrierCode?: string }).carrierCode !== "YUNEXPRESS_OMS") {
     return credentials;
   }
 

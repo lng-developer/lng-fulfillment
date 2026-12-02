@@ -84,7 +84,7 @@ export function validateShipmentListQuery(
   const grouped = searchParams.get("groupByOrder");
   if (grouped !== null && grouped !== "true" && grouped !== "false") throw new AppError("VALIDATION_ERROR", "groupByOrder must be true or false.", 400);
   const carrierCode = optionalString(searchParams.get("carrierCode"));
-  if (carrierCode && !["VIETTEL_POST", "YUNEXPRESS_OMS"].includes(carrierCode)) throw new AppError("VALIDATION_ERROR", "Invalid carrierCode.", 400);
+  if (carrierCode && !["VIETTEL_POST", "YUNEXPRESS_OMS", "GKE_LOGISTICS"].includes(carrierCode)) throw new AppError("VALIDATION_ERROR", "Invalid carrierCode.", 400);
   return {
     groupByOrder: grouped === "true",
     carrierCode,
@@ -134,7 +134,9 @@ export function validateShipOrderInput(
   const carrierCode =
     body.carrierCode === "YUNEXPRESS_OMS"
       ? "YUNEXPRESS_OMS"
-      : "VIETTEL_POST";
+      : body.carrierCode === "GKE_LOGISTICS"
+        ? "GKE_LOGISTICS"
+        : "VIETTEL_POST";
 
   const carrierAccountId =
     typeof body.carrierAccountId === "string" && body.carrierAccountId.trim()
@@ -162,7 +164,9 @@ export function validateShipOrdersBatchInput(input: unknown): ShipOrdersBatchInp
   const carrierCode =
     body.carrierCode === "YUNEXPRESS_OMS"
       ? "YUNEXPRESS_OMS"
-      : "VIETTEL_POST";
+      : body.carrierCode === "GKE_LOGISTICS"
+        ? "GKE_LOGISTICS"
+        : "VIETTEL_POST";
 
   const carrierAccountId =
     typeof body.carrierAccountId === "string" && body.carrierAccountId.trim()

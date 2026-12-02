@@ -79,7 +79,11 @@ async function preflightGkeLogistics(
     baseUrl: typeof payload?.baseUrl === "string" ? payload.baseUrl : "",
     serviceCode: typeof payload?.serviceCode === "string" ? payload.serviceCode : "",
     shipperAddressNum:
-      typeof payload?.shipperAddressNum === "string" ? payload.shipperAddressNum : "",
+      typeof payload?.shipperAddressNum === "string" ? payload.shipperAddressNum : undefined,
+    shipperInfo:
+      payload?.shipperInfo && typeof payload.shipperInfo === "object" && !Array.isArray(payload.shipperInfo)
+        ? payload.shipperInfo
+        : undefined,
     liveEnabled: typeof payload?.liveEnabled === "boolean" ? payload.liveEnabled : false,
   };
   const warnings = [...credentialStatus.warnings];
@@ -123,7 +127,7 @@ async function preflightGkeLogistics(
         unitWeight: item.weight ?? null,
         unitPrice: item.declaredValue ?? null,
       })),
-      sourceCode: config.shipperAddressNum,
+      sourceCode: config.shipperAddressNum ?? "",
     },
     warnings,
   };

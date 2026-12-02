@@ -395,7 +395,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
       }
 
       // Auto-confirm package dimensions in background for cost calculation
-      if (input.options.weight && input.options.length) {
+      if (input.options.weight && input.options.length && (labelUrl || input.carrierCode !== "GKE_LOGISTICS")) {
         void confirmOrderShipped(targetOrder.id, {
           weightKg: input.options.weight,
           lengthCm: input.options.length,
@@ -406,7 +406,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
         }).catch(() => {});
       }
 
-      const carrierName = "YunExpress";
+      const carrierName = input.carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress";
       toastSuccess(`Tạo vận đơn ${carrierName} thành công! ${tracking ? `Mã tracking: ${tracking}` : "Đang chờ cấp tracking."}`);
       applyOrderMutation(result);
     } catch (err) {

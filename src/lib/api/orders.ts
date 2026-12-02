@@ -90,7 +90,7 @@ export async function shipOrder(
   orderId: string,
   environment: ShipOrderEnvironment,
   options?: ShipOrderOptions,
-  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST",
+  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS",
   carrierAccountId?: string | null,
   signal?: AbortSignal,
 ) {

@@ -28,6 +28,7 @@ export {
   getManagedCarrierAccount,
   getCarrierCredentialRuntimeStatus,
   listCarrierAccounts,
+  listGkeLogisticsServicesForAccount,
   listManagedCarrierAccounts,
   resolveCarrierCredentials,
   resolveCarrierRuntimeCredentials,

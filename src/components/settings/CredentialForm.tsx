@@ -6,10 +6,13 @@ import { useState } from "react";
 import { WarningBox } from "@/components/ui/WarningBox";
 import { getErrorMessage } from "@/lib/api/base";
 import {
+  fetchGkeLogisticsServices,
   saveGkeLogisticsCredential,
   saveCredential,
   saveViettelPostCredential,
   type GkeLogisticsCredentialFormValues,
+  type GkeLogisticsServiceItem,
+  type GkeLogisticsShipperInfo,
 } from "@/lib/api/carrier-accounts";
 import { toastError } from "@/lib/toast";
 import { useFocusTrap } from "@/lib/use-focus-trap";
@@ -174,14 +177,52 @@ export function CredentialForm({
     ...(typeof existingConfig?.baseUrl === "string" ? { baseUrl: existingConfig.baseUrl } : {}),
     ...(typeof existingConfig?.serviceCode === "string" ? { serviceCode: existingConfig.serviceCode } : {}),
     ...(typeof existingConfig?.shipperAddressNum === "string" ? { shipperAddressNum: existingConfig.shipperAddressNum } : {}),
+    ...(existingConfig?.shipperInfo && typeof existingConfig.shipperInfo === "object"
+      ? { shipperInfo: existingConfig.shipperInfo as GkeLogisticsShipperInfo }
+      : {}),
     ...(typeof existingConfig?.liveEnabled === "boolean" ? { liveEnabled: existingConfig.liveEnabled } : {}),
   }));
+  const [gkeServices, setGkeServices] = useState<GkeLogisticsServiceItem[]>([]);
+  const [isLoadingGkeServices, setIsLoadingGkeServices] = useState(false);
+  const [gkeServicesError, setGkeServicesError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const trapRef = useFocusTrap<HTMLFormElement>(
     true,
     isPending ? undefined : onCancel,
   );
+
+  async function loadGkeServices() {
+    setGkeServicesError(null);
+    setIsLoadingGkeServices(true);
+    try {
+      const services = await fetchGkeLogisticsServices(account.id, {
+        ...(gkeValues.username.trim() ? { username: gkeValues.username.trim() } : {}),
+        ...(gkeValues.password.trim() ? { password: gkeValues.password.trim() } : {}),
+        ...(gkeValues.baseUrl.trim() ? { baseUrl: gkeValues.baseUrl.trim() } : {}),
+      });
+      setGkeServices(services);
+      if (services.length && !gkeValues.serviceCode.trim()) {
+        setGkeValues((v) => ({ ...v, serviceCode: services[0].serviceCode }));
+      }
+      if (!services.length) {
+        setGkeServicesError("Tài khoản GKE chưa có service nào được cấp.");
+      }
+    } catch (loadError) {
+      setGkeServicesError(
+        loadError instanceof Error ? loadError.message : "Không thể tải danh sách dịch vụ từ GKE.",
+      );
+    } finally {
+      setIsLoadingGkeServices(false);
+    }
+  }
+
+  function updateGkeShipperInfo(field: keyof GkeLogisticsShipperInfo, value: string) {
+    setGkeValues((v) => ({
+      ...v,
+      shipperInfo: { ...(v.shipperInfo ?? {}), [field]: value },
+    }));
+  }
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -654,17 +695,81 @@ export function CredentialForm({
               <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.baseUrl} onChange={(e) => setGkeValues((v) => ({ ...v, baseUrl: e.target.value }))} />
             </label>
             <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5 text-xs font-semibold text-slate-700">
+                <div className="flex items-center justify-between gap-2">
+                  <span>Service code *</span>
+                  <button
+                    className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                    disabled={isLoadingGkeServices}
+                    onClick={loadGkeServices}
+                    type="button"
+                  >
+                    {isLoadingGkeServices ? "Đang tải..." : "Tải từ GKE"}
+                  </button>
+                </div>
+                {gkeServices.length > 0 && (
+                  <select
+                    aria-label="Chọn Service code từ GKE"
+                    className="h-9 rounded-md border border-indigo-300 bg-white px-2.5 text-xs font-normal text-slate-900"
+                    value={gkeServices.some((s) => s.serviceCode === gkeValues.serviceCode) ? gkeValues.serviceCode : ""}
+                    onChange={(e) => {
+                      if (e.target.value) setGkeValues((v) => ({ ...v, serviceCode: e.target.value }));
+                    }}
+                  >
+                    <option value="">-- Chọn dịch vụ từ GKE ({gkeServices.length}) --</option>
+                    {gkeServices.map((s) => (
+                      <option key={s.serviceCode} value={s.serviceCode}>
+                        {s.serviceCode} — {s.serviceName}
+                      </option>
+                    ))}
+                  </select>
+                )}
+                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" placeholder="Nhập tay hoặc chọn từ GKE" required value={gkeValues.serviceCode} onChange={(e) => setGkeValues((v) => ({ ...v, serviceCode: e.target.value }))} />
+                {gkeServicesError && <span className="font-normal text-rose-600">{gkeServicesError}</span>}
+                <span className="font-normal text-slate-500">Bấm &quot;Tải từ GKE&quot; để lấy theo tài khoản hoặc nhập tay nếu cần.</span>
+              </div>
               <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-                Service code *
-                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.serviceCode} onChange={(e) => setGkeValues((v) => ({ ...v, serviceCode: e.target.value }))} />
-                <span className="font-normal text-slate-500">Xin GKE mã dịch vụ đúng với tuyến gửi của bạn.</span>
-              </label>
-              <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-                Shipper address number *
-                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" required value={gkeValues.shipperAddressNum} onChange={(e) => setGkeValues((v) => ({ ...v, shipperAddressNum: e.target.value }))} />
-                <span className="font-normal text-slate-500">Mã nội bộ của địa chỉ gửi đã đăng ký với GKE, không phải địa chỉ dạng văn bản.</span>
+                Shipper address number (tùy chọn)
+                <input autoComplete="off" className="h-9 rounded-md border border-slate-300 px-3 text-xs" placeholder="VD: AD00000019 (bỏ trống nếu không có)" value={gkeValues.shipperAddressNum ?? ""} onChange={(e) => setGkeValues((v) => ({ ...v, shipperAddressNum: e.target.value }))} />
+                <span className="font-normal text-slate-500">Mã địa chỉ gửi đăng ký trên GKE; nếu chưa có có thể bỏ trống hoặc nhập địa chỉ thủ công bên dưới.</span>
               </label>
             </div>
+            {!gkeValues.shipperAddressNum?.trim() && (
+              <details className="rounded-md border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs" open={Boolean(gkeValues.shipperInfo && Object.values(gkeValues.shipperInfo).some(Boolean))}>
+                <summary className="cursor-pointer font-semibold text-slate-800">
+                  Nhập địa chỉ người gửi thủ công (tùy chọn khi chưa có Address Number)
+                </summary>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {(
+                    [
+                      ["fullName", "Họ tên người gửi *", true],
+                      ["phone", "Số điện thoại *", true],
+                      ["country", "Mã quốc gia (VD: CN, VN, US) *", true],
+                      ["postcode", "Mã bưu điện *", true],
+                      ["province", "Tỉnh / Bang *", true],
+                      ["city", "Thành phố *", true],
+                      ["address", "Địa chỉ chi tiết *", true],
+                      ["company", "Công ty", false],
+                      ["email", "Email", false],
+                    ] as const
+                  ).map(([field, label, req]) => {
+                    const hasAnyManual = Boolean(gkeValues.shipperInfo && Object.values(gkeValues.shipperInfo).some((val) => typeof val === "string" && val.trim()));
+                    return (
+                      <label className={`grid gap-1 text-xs font-medium text-slate-700 ${field === "address" ? "sm:col-span-2" : ""}`} key={field}>
+                        {label}
+                        <input
+                          autoComplete="off"
+                          className="h-8 rounded border border-slate-300 bg-white px-2.5 text-xs"
+                          required={req && hasAnyManual}
+                          value={gkeValues.shipperInfo?.[field] ?? ""}
+                          onChange={(e) => updateGkeShipperInfo(field, e.target.value)}
+                        />
+                      </label>
+                    );
+                  })}
+                </div>
+              </details>
+            )}
             <a className="w-fit text-xs font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900" href="https://www.gkelogistics.com/contact" rel="noreferrer" target="_blank">
               Liên hệ GKE để xin Service Code và Shipper Address Number
             </a>

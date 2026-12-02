@@ -165,7 +165,7 @@ export type ShipmentYunEnvironment = "test" | "live";
 export type ShipOrderInput = {
   orderId: string;
   environment: ShipmentYunEnvironment;
-  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST";
+  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS";
   carrierAccountId?: string | null;
   options?: ShipOrderOptions;
 };
@@ -173,7 +173,7 @@ export type ShipOrderInput = {
 export type ShipOrdersBatchInput = {
   orderIds: string[];
   environment: ShipmentYunEnvironment;
-  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST";
+  carrierCode?: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS";
   carrierAccountId?: string | null;
   optionsByOrderId?: Record<string, ShipOrderOptions | undefined>;
 };
