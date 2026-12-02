@@ -7,6 +7,15 @@ export function getShipmentIssue(shipment: { status?: string; carrierCode?: stri
   if (shipment.carrierCode === "VIETTEL_POST" && /not enough balance|không đủ số dư|chưa đủ số dư/i.test(message)) {
     return "Tài khoản Viettel Post không đủ số dư. Nạp tiền vào tài khoản đã chọn rồi gửi lại đơn.";
   }
+  if (shipment.carrierCode === "GKE_LOGISTICS") {
+    if (/余额不足|insufficient balance|not enough balance|không đủ số dư/i.test(message)) {
+      return "Tài khoản GKE Logistics không đủ số dư. Nạp tiền vào tài khoản GKE rồi gửi lại đơn.";
+    }
+    const prefix = "GKE Logistics rejected the request: ";
+    if (message.startsWith(prefix)) {
+      return `GKE từ chối: ${message.slice(prefix.length)}`;
+    }
+  }
   if (shipment.carrierCode === "VIETTEL_POST" && carrier?.creationVerified === false) {
     return "VP đã trả mã nhưng vận đơn chưa được xác minh hoặc đang lỗi. Cần đối soát trước khi gửi lại.";
   }
