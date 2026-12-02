@@ -1001,9 +1001,13 @@ export async function updateShipmentExecutionStarted(input: {
       select: { orderId: true } });
     if (!shipment) throw new AppError("NOT_FOUND", "Shipment not found.", 404);
     // Serialize with cancellation before any carrier request is sent.
+    const isGke = input.carrierCode === "GKE_LOGISTICS";
     const order = await tx.order.updateMany({ where: { id: shipment.orderId, tenantId: input.tenantId,
-      status: { not: "CANCELLED" } }, data: { updatedAt: new Date() } });
-    if (order.count !== 1) throw new AppError("CONFLICT", "Đơn đã hủy. Không thể tạo vận đơn.", 409);
+      status: isGke ? { in: ["READY_TO_SHIP", "FULFILLED"] } : { not: "CANCELLED" } }, data: { updatedAt: new Date() } });
+    if (order.count !== 1) throw new AppError("CONFLICT", isGke
+      ? "Đơn không còn ở trạng thái sẵn sàng gửi. Vui lòng kiểm tra vận đơn hiện có."
+      : "Đơn đã hủy. Không thể tạo vận đơn.", 409);
+    if (isGke) await assertNoActiveShipmentForGke(input.tenantId, shipment.orderId, tx);
     return tx.shipment.update({
     where: {
       id: input.shipmentId,
@@ -1029,6 +1033,43 @@ export async function updateShipmentExecutionStarted(input: {
   });
 
   return toShipmentDetail(row);
+}
+
+export async function assertNoActiveShipmentForGke(
+  tenantId: string,
+  orderId: string,
+  db: Pick<Prisma.TransactionClient, "shipment"> = prisma,
+) {
+  const existing = await db.shipment.findFirst({
+    where: {
+      tenantId,
+      orderId,
+      status: { not: "CANCELLED" },
+      OR: [
+        { status: { notIn: ["DRAFT", "FAILED_CREATE"] } },
+        { carrierShipmentId: { not: null } },
+        { trackingNumber: { not: null } },
+      ],
+    },
+    select: { id: true },
+  });
+  if (existing) throw new AppError("CONFLICT", "Đơn đã có vận đơn hoặc đang gửi. Vui lòng kiểm tra trước khi gửi lại.", 409);
+}
+
+async function markGkeOrderInProcessing(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  input: { tenantId: string; actorType: AuditActorType; actorId?: string },
+) {
+  const { tenantId, actorType, actorId } = input;
+  const changed = await tx.order.updateMany({
+    where: { id: orderId, tenantId, status: { in: ["READY_TO_SHIP", "FULFILLED"] } },
+    data: { status: "IN_PROCESSING" },
+  });
+  if (changed.count) await tx.orderStatusHistory.create({ data: {
+    tenantId, orderId, actorType, actorId, status: "IN_PROCESSING",
+    note: "GKE Logistics shipment created. Waiting for ship confirmation.",
+  } });
 }
 
 export async function updateShipmentExecutionSucceeded(input: {
@@ -1068,6 +1109,10 @@ export async function updateShipmentExecutionSucceeded(input: {
       },
       select: shipmentDetailSelect,
     });
+
+    if (row.carrierCode === "GKE_LOGISTICS" && row.carrierShipmentId) {
+      await markGkeOrderInProcessing(tx, row.orderId, input);
+    }
 
     if (row.carrierCode === "VIETTEL_POST" && input.status !== "EXCEPTION") {
       await createLifecycleOutboxInTransaction(tx, {
@@ -1229,6 +1274,10 @@ export async function updateShipmentTrackingSyncResult(input: {
       },
       select: shipmentDetailSelect,
     });
+
+    if (row.carrierCode === "GKE_LOGISTICS" && row.carrierShipmentId) {
+      await markGkeOrderInProcessing(tx, row.orderId, input);
+    }
 
     if (row.carrierCode === "VIETTEL_POST" && input.emitLifecycleEvent) {
       await createLifecycleOutboxInTransaction(tx, {

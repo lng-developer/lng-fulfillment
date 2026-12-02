@@ -96,6 +96,12 @@ type OrderMutationResult = {
 
 type PendingOrderAction = "ship" | "cancel" | "sync" | "reset" | "qc";
 
+function hasGkeShipment(order: OrderListItem) {
+  return Boolean(order.latestShipmentId && order.latestShipmentStatus &&
+    order.latestCarrierCode === "GKE_LOGISTICS" && order.latestShipmentStatus !== "CANCELLED" &&
+    (order.latestTrackingNumber || !["DRAFT", "FAILED_CREATE"].includes(order.latestShipmentStatus)));
+}
+
 export function OrdersTable({ role: roleProp }: { role?: Role }) {
   const { membership } = useAuth();
   const role = roleProp ?? membership?.role ?? "VIEWER";
@@ -628,7 +634,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
     (o) => o.status === "RECEIVED" || o.status === "ON_HOLD",
   );
   const shipEligibleOrders = selectedOrders.filter(
-    (o) => o.status === "READY_TO_SHIP" || o.status === "FULFILLED",
+    (o) => (o.status === "READY_TO_SHIP" || o.status === "FULFILLED") && !hasGkeShipment(o),
   );
 
   return (
@@ -1059,6 +1065,11 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                                 <Loader2 className="h-3 w-3 animate-spin" />
                                 Đang xử lý...
                               </span>
+                            ) : hasGkeShipment(order) ? (
+                              <Button size="sm" variant="secondary" leftIcon={<Eye className="h-3.5 w-3.5" />}
+                                onClick={() => setViewShipmentId(latestShipmentId)}>
+                                Xem vận đơn
+                              </Button>
                             ) : hasVpShipment ? (
                               <>
                                 <Button size="sm" variant="secondary" leftIcon={<Eye className="h-3.5 w-3.5" />}

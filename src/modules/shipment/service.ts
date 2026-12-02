@@ -33,6 +33,7 @@ import {
   createDirectShipmentSuccessRecords,
   createDraftShipmentRecord,
   findOrderForDraftShipment,
+  assertNoActiveShipmentForGke,
   getDirectCancelYunPreparation,
   getDirectShipOrderPreparation,
   getLatestShipmentForOrder,
@@ -637,6 +638,7 @@ async function shipOrderWithGkeLogistics(
     throw new AppError("CONFLICT", "Order must have items.", 409);
   }
 
+  await assertNoActiveShipmentForGke(tenantId, order.id);
   const draft = await createDraftShipment(
     tenantId,
     {
@@ -1131,8 +1133,10 @@ export async function executeShipment(
   });
   timing("shipmentMarkedCreating");
 
+  let gkeAccepted = false;
   try {
     const result = await adapter.createShipment(carrierInput, carrierContext);
+    gkeAccepted = prepared.carrierCode === "GKE_LOGISTICS" && Boolean(result.carrierShipmentId);
     timing("carrierCreateCompleted", {
       trackingPresent: Boolean(result.trackingNumber),
       labelPresent: Boolean(result.labelUrl),
@@ -1202,6 +1206,7 @@ export async function executeShipment(
       status: appError.status,
     });
 
+    if (gkeAccepted) throw appError;
     await updateShipmentExecutionFailed({
       tenantId,
       shipmentId,
