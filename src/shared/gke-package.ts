@@ -1,0 +1,1 @@
+export const GKE_DEFAULT_PACKAGE_WEIGHT_KG = 0.05;

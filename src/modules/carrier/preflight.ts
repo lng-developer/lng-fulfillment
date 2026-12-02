@@ -4,7 +4,7 @@ import {
 } from "@/integrations/yunexpress-oms/config";
 import { mapCreateShipmentToYunExpressPayload } from "@/integrations/yunexpress-oms/mapping";
 import { getViettelPostShipmentMissingFields } from "@/integrations/viettel-post/adapter";
-import { getGkeLogisticsMissingFields } from "@/integrations/gke-logistics/adapter";
+import { getGkeLogisticsMissingFields, getGkePackageWeight } from "@/integrations/gke-logistics/adapter";
 import { AppError } from "@/shared/errors";
 import { getCarrierCredentialRuntimeStatus } from "./service";
 import type { CarrierCredentialRuntimeStatus } from "./service";
@@ -113,7 +113,7 @@ async function preflightGkeLogistics(
         postalCode: input.recipient?.postalCode ?? null,
       },
       package: {
-        weight: input.items.reduce((sum, item) => sum + (item.weight ?? 0) * item.quantity, 0),
+        weight: getGkePackageWeight(input),
         length: typeof input.metadata?.length === "number" ? input.metadata.length : 0,
         width: typeof input.metadata?.width === "number" ? input.metadata.width : 0,
         height: typeof input.metadata?.height === "number" ? input.metadata.height : 0,

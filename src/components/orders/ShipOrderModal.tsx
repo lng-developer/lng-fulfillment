@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { getCarrierAccounts } from "@/lib/api/carrier-accounts";
 import { getTenantYunIossSetting } from "@/lib/api/shipment-automation";
+import { GKE_DEFAULT_PACKAGE_WEIGHT_KG } from "@/shared/gke-package";
 import { stripPhoneExtension } from "@/shared/recipient-phone";
 import { cn } from "@/lib/utils";
 import type {
@@ -131,6 +132,8 @@ export function ShipOrderModal({
   const [shippingMethodCode, setShippingMethodCode] = useState(preview.shippingMethodCode);
   const [receiverValues, setReceiverValues] = useState(preview.receiver);
   const [packageValues, setPackageValues] = useState(preview.package);
+  const [gkeWeight, setGkeWeight] = useState(GKE_DEFAULT_PACKAGE_WEIGHT_KG);
+  const packageWeight = carrierCode === "GKE_LOGISTICS" ? gkeWeight : packageValues.weight;
   const [useIoss, setUseIoss] = useState(preview.useIoss);
   const [iossNumber, setIossNumber] = useState(preview.iossNumber);
   const [parcels, setParcels] = useState(preview.parcels);
@@ -243,7 +246,7 @@ export function ShipOrderModal({
       preview,
       shippingMethodCode,
       receiverValues,
-      packageValues,
+      { ...packageValues, weight: packageWeight },
       useIoss,
       iossNumber,
       parcels,
@@ -490,8 +493,14 @@ export function ShipOrderModal({
               <NumberInput
                 disabled={controlsDisabled}
                 label="Trọng lượng (kg)"
-                onChange={(value) => updatePackage({ weight: value ?? 0.1 })}
-                value={packageValues.weight}
+                onChange={(value) => {
+                  if (carrierCode === "GKE_LOGISTICS") {
+                    setGkeWeight(value ?? GKE_DEFAULT_PACKAGE_WEIGHT_KG);
+                  } else {
+                    updatePackage({ weight: value ?? 0.1 });
+                  }
+                }}
+                value={packageWeight}
               />
               <NumberInput
                 disabled={controlsDisabled}

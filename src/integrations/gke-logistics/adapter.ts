@@ -9,6 +9,7 @@ import type {
   CarrierTrackingEvent,
   CreateCarrierShipmentInput,
 } from "@/modules/carrier/types";
+import { GKE_DEFAULT_PACKAGE_WEIGHT_KG } from "@/shared/gke-package";
 
 const CARRIER_CODE = "GKE_LOGISTICS";
 const DEFAULT_BASE_URL = "https://order.gkelogistics.com/openapi/customer";
@@ -186,7 +187,6 @@ export function getGkeLogisticsMissingFields(input: CreateCarrierShipmentInput, 
   if (!input.recipient?.country?.trim()) fields.push("recipient.country");
   if (!input.recipient?.line1?.trim()) fields.push("recipient.line1");
   if (!input.items.length) fields.push("items");
-  if (getPackageWeight(input) <= 0) fields.push("package.weight");
   for (const dimension of ["length", "width", "height"] as const) {
     if (positiveNumber(input.metadata?.[dimension]) <= 0) fields.push(`package.${dimension}`);
   }
@@ -299,7 +299,7 @@ function buildShipperInfo(config: GkeLogisticsConfig) {
 function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsConfig) {
   const recipient = input.recipient ?? {};
   const [firstName = "", ...lastNames] = (recipient.name ?? "").trim().split(/\s+/);
-  const packageWeight = getPackageWeight(input);
+  const packageWeight = getGkePackageWeight(input);
   const hsCode = readString(input.metadata?.hsCode);
   const shipperInfo = buildShipperInfo(config);
   return {
@@ -351,9 +351,10 @@ function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsC
   };
 }
 
-function getPackageWeight(input: CreateCarrierShipmentInput) {
+export function getGkePackageWeight(input: CreateCarrierShipmentInput) {
   return positiveNumber(input.metadata?.weight) ||
-    input.items.reduce((sum, item) => sum + positiveNumber(item.weight) * item.quantity, 0);
+    input.items.reduce((sum, item) => sum + positiveNumber(item.weight) * item.quantity, 0) ||
+    GKE_DEFAULT_PACKAGE_WEIGHT_KG;
 }
 
 async function getToken(config: GkeLogisticsConfig, fetchImpl: typeof fetch, cache: Map<string, { token: string; expiresAt: number }>) {

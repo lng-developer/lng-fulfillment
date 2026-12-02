@@ -4,6 +4,7 @@ import { dismissOnBackdrop } from "@/lib/modal-backdrop";
 import { useEffect, useMemo, useState } from "react";
 import { getMe } from "@/lib/api/auth";
 import { getErrorMessage } from "@/lib/api/base";
+import { GKE_DEFAULT_PACKAGE_WEIGHT_KG } from "@/shared/gke-package";
 import {
   createDraftShipment as createDraftShipmentRequest,
   executeShipment as executeShipmentRequest,
@@ -862,10 +863,10 @@ export function ShipmentExecutionPreparation({
             ) : carrierCode === "GKE_LOGISTICS" ? (
               <div className={styles.carrierOptions}>
                 <p className={styles.notice}>
-                  Enter package measurements using the units configured for your GKE account. Weight can be left blank when item weights are already recorded.
+                  Leave package weight blank to use recorded item weights, or {GKE_DEFAULT_PACKAGE_WEIGHT_KG} kg if none are recorded.
                 </p>
                 {([
-                  ["weight", "Package weight"],
+                  ["weight", "Package weight (kg)"],
                   ["length", "Length"],
                   ["width", "Width"],
                   ["height", "Height"],
@@ -882,6 +883,7 @@ export function ShipmentExecutionPreparation({
                         }))
                       }
                       placeholder="Enter value"
+                      step={field === "weight" ? "0.001" : undefined}
                       type="number"
                       value={carrierOptions[field] ?? ""}
                     />

@@ -114,6 +114,27 @@ test("maps order creation to GKE parcel_list with nested item_list", async () =>
   assert.equal(result.trackingNumber, "TRK123");
 });
 
+test("uses 0.05 kg for a parcel with no recorded weight", async () => {
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async (input, init) => {
+      if (String(input).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      const body = JSON.parse(String(init?.body));
+      assert.equal(body.parcel_list[0].weight, 0.05);
+      return Response.json({ code: 200, success: true, data: { order_num: "HGE123" } });
+    },
+  });
+  const input = {
+    ...shipmentInput,
+    metadata: { ...shipmentInput.metadata, weight: null },
+    items: shipmentInput.items.map((item) => ({ ...item, weight: null })),
+  };
+
+  assert.deepEqual(getGkeLogisticsMissingFields(input, config), []);
+  await adapter.createShipment(input, context());
+});
+
 test("queries tracking by GKE order number and normalizes the vendor timezone", async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = [];
   const adapter = createGkeLogisticsAdapter({
