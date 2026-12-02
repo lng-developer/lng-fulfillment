@@ -628,7 +628,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
     (o) => o.status === "RECEIVED" || o.status === "ON_HOLD",
   );
   const shipEligibleOrders = selectedOrders.filter(
-    (o) => o.status === "READY_TO_SHIP",
+    (o) => o.status === "READY_TO_SHIP" || o.status === "FULFILLED",
   );
 
   return (

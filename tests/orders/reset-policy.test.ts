@@ -63,3 +63,29 @@ test("in-flight creation blocks reset; unsent drafts need no carrier call", asyn
   assert.deepEqual(await verifyResetShipments([{ ...shipment, status: "DRAFT", carrierShipmentId: null,
     trackingNumber: null }], undefined, async () => { throw Error("must not call"); }), []);
 });
+
+test("EXCEPTION Viettel Post shipment allows reset when carrier returns 404 or 107 cancellation event", async () => {
+  const notFoundError = new CarrierIntegrationError(createCarrierError({
+    carrierCode: "VIETTEL_POST",
+    reason: "REMOTE_REJECTED",
+    message: "Viettel Post: Shipment not found",
+    statusCode: 404,
+  }));
+  const res404 = await verifyResetShipments([{ ...shipment, status: "EXCEPTION" }], undefined, async () => {
+    throw notFoundError;
+  });
+  assert.equal(res404.length, 1);
+  assert.equal(res404[0].carrierAccountId, "acc1");
+
+  const res107 = await verifyResetShipments([{ ...shipment, status: "EXCEPTION" }], undefined, async () => ({
+    carrierCode: "VIETTEL_POST",
+    carrierShipmentId: "EPK1",
+    status: "EXCEPTION",
+    events: [{
+      eventStatus: "107 - The partner requests order cancellation. - Đối tác hủy đơn",
+      eventTime: new Date("2026-12-02T01:32:36.529Z"),
+    }],
+  }));
+  assert.equal(res107.length, 1);
+  assert.equal(res107[0].carrierAccountId, "acc1");
+});

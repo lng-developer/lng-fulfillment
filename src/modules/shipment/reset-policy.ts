@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import type { GetCarrierTrackingResult } from "@/modules/carrier";
-import { mapCarrierErrorToAppError } from "@/modules/carrier";
+import { CarrierIntegrationError, mapCarrierErrorToAppError } from "@/modules/carrier";
 import { AppError } from "@/shared/errors";
 
 export const RESETTABLE_ORDER_STATUSES = ["CANCELLED", "IN_PROCESSING", "READY_TO_SHIP", "SHIPPED"] as const;
@@ -33,6 +33,15 @@ export async function verifyResetShipments(
     try {
       result = await lookup(shipment, accountId);
     } catch (error) {
+      if (
+        shipment.status === "EXCEPTION" &&
+        shipment.carrierCode === "VIETTEL_POST" &&
+        error instanceof CarrierIntegrationError &&
+        error.carrierError.statusCode === 404
+      ) {
+        verified.push({ shipmentId: shipment.id, carrierAccountId: accountId, verifiedAt: new Date().toISOString() });
+        continue;
+      }
       if (error instanceof AppError) throw error;
       throw mapCarrierErrorToAppError(error);
     }
@@ -42,7 +51,11 @@ export async function verifyResetShipments(
     ].includes(shipment.carrierShipmentId)) {
       throw new AppError("CONFLICT", "Kết quả xác minh không khớp vận đơn cũ.", 409);
     }
-    if (result.status !== "CANCELLED") {
+    const isVpPartnerCancelled =
+      shipment.carrierCode === "VIETTEL_POST" &&
+      result.status === "EXCEPTION" &&
+      result.events?.some((e) => /\b107\b|đối tác hủy đơn|requests order cancellation/i.test(e.eventStatus ?? ""));
+    if (result.status !== "CANCELLED" && !isVpPartnerCancelled) {
       throw new AppError("CONFLICT", "Hãng vận chuyển chưa xác nhận hủy vận đơn. Không thể reset để gửi lại.", 409);
     }
     verified.push({ shipmentId: shipment.id, carrierAccountId: accountId, verifiedAt: new Date().toISOString() });
