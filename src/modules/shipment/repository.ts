@@ -5,14 +5,14 @@ import {
   orderSearchClauses,
   shipmentSearchClauses,
 } from "@/shared/fulfillment-search";
+import { Prisma } from "@prisma/client";
 import type {
   AuditActorType,
   OrderSourceChannel,
   OrderStatus,
-  Prisma,
   ShipmentStatus,
 } from "@prisma/client";
-import { prisma } from "@/shared/db";
+import { getDatabaseSchemaIdentifier, prisma, withShipmentQueryClient } from "@/shared/db";
 import { AppError } from "@/shared/errors";
 import { stopAutoShipmentForReset } from "@/modules/auto-shipment/reset";
 import type { ResetVerification } from "./reset-policy";
@@ -719,6 +719,133 @@ export async function resetCancelledOrderRecords(input: {
 }
 
 export async function listShipments(
+type ShipmentListRecord = {
+  id: string;
+  orderId: string;
+  status: ShipmentStatus;
+  carrierCode: string | null;
+  carrierAccountId: string | null;
+  carrierShipmentId: string | null;
+  trackingNumber: string | null;
+  actualShipAt: Date | null;
+  metadata: Prisma.JsonValue;
+  labelUrl: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+  order: { orderNumber: string | null; externalOrderId: string; sourceChannel: OrderSourceChannel | null };
+  _count: { items: number };
+};
+
+function mapShipmentListRecord(row: ShipmentListRecord): ShipmentListItem {
+  return {
+    id: row.id,
+    orderId: row.orderId,
+    orderNumber: row.order.orderNumber,
+    externalOrderId: row.order.externalOrderId,
+    sourceChannel: row.order.sourceChannel,
+    status: row.status,
+    carrierCode: row.carrierCode,
+    carrierIssue: getShipmentIssue(row),
+    vpSubmission: readVpSubmission(row.metadata),
+    carrierName: getFinalMileCarrier(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS" : row.carrierCode),
+    shippingMethod: getShippingMethod(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard"),
+    carrierAccountId: row.carrierAccountId,
+    carrierShipmentId: row.carrierShipmentId,
+    trackingNumber: row.trackingNumber,
+    actualShipAt: row.actualShipAt,
+    portalTrackingSyncState: getPortalTrackingSyncState(row.metadata),
+    labelUrl: row.labelUrl,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    itemCount: row._count.items,
+  };
+}
+
+type GroupedShipmentRow = {
+  totalItems: bigint;
+  id: string | null;
+  orderId: string | null;
+  status: ShipmentStatus | null;
+  carrierCode: string | null;
+  carrierAccountId: string | null;
+  carrierShipmentId: string | null;
+  trackingNumber: string | null;
+  actualShipAt: Date | null;
+  metadata: Prisma.JsonValue;
+  labelUrl: string | null;
+  createdAt: Date | null;
+  updatedAt: Date | null;
+  orderNumber: string | null;
+  externalOrderId: string | null;
+  sourceChannel: OrderSourceChannel | null;
+  itemCount: bigint | null;
+};
+
+// Fetch selected order groups, total and complete shipment history in one
+// tenant-scoped query. Search uses the existing Prisma path instead.
+export async function listGroupedShipmentsPage(
+  tenantId: string,
+  query: ShipmentListQuery,
+): Promise<{ shipments: ShipmentListItem[]; totalItems: number }> {
+  const schema = getDatabaseSchemaIdentifier();
+  const sortColumn = query.sortBy === "updatedAt" ? Prisma.sql`s."updatedAt"` : Prisma.sql`s."createdAt"`;
+  const sortOrder = query.sortOrder === "asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+  const carrier = query.carrierCode ? Prisma.sql`AND s."carrierCode" = ${query.carrierCode}` : Prisma.empty;
+  const status = query.status ? Prisma.sql`AND s."status" = CAST(${query.status} AS ${schema}."ShipmentStatus")` : Prisma.empty;
+  const source = query.sourceChannel ? Prisma.sql`AND o."sourceChannel" = CAST(${query.sourceChannel} AS ${schema}."OrderSourceChannel")` : Prisma.empty;
+  const order = query.orderId ? Prisma.sql`AND s."orderId" = ${query.orderId}` : Prisma.empty;
+  const offset = (query.page - 1) * query.pageSize;
+  const rows = await withShipmentQueryClient((client) => client.$queryRaw<GroupedShipmentRow[]>(Prisma.sql`
+    WITH grouped AS (
+      SELECT s."orderId", MAX(${sortColumn}) AS "sortValue"
+      FROM ${schema}."Shipment" s
+      JOIN ${schema}."Order" o ON o."id" = s."orderId" AND o."tenantId" = ${tenantId}
+      WHERE s."tenantId" = ${tenantId} ${carrier} ${status} ${source} ${order}
+      GROUP BY s."orderId"
+    ), paged AS (
+      SELECT "orderId", "sortValue" FROM grouped
+      ORDER BY "sortValue" ${sortOrder}, "orderId" ASC
+      LIMIT ${query.pageSize} OFFSET ${offset}
+    )
+    SELECT totals."totalItems", s."id", s."orderId", s."status"::text AS "status", s."carrierCode",
+      s."carrierAccountId", s."carrierShipmentId", s."trackingNumber", s."actualShipAt",
+      s."metadata", s."labelUrl", s."createdAt", s."updatedAt",
+      o."orderNumber", o."externalOrderId", o."sourceChannel"::text AS "sourceChannel",
+      (SELECT COUNT(*) FROM ${schema}."ShipmentItem" item
+        WHERE item."tenantId" = ${tenantId} AND item."shipmentId" = s."id") AS "itemCount"
+    FROM (SELECT COUNT(*) AS "totalItems" FROM grouped) totals
+    LEFT JOIN paged g ON TRUE
+    LEFT JOIN ${schema}."Shipment" s ON s."orderId" = g."orderId" AND s."tenantId" = ${tenantId} ${carrier}
+    LEFT JOIN ${schema}."Order" o ON o."id" = s."orderId" AND o."tenantId" = ${tenantId}
+    ORDER BY g."sortValue" ${sortOrder} NULLS LAST, g."orderId" ASC,
+      s."createdAt" DESC, s."id" DESC
+  `));
+  const groupedRows = new Map<string, ShipmentListItem[]>();
+  for (const row of rows) {
+    if (row.id === null) continue;
+    if (row.orderId === null || row.status === null || row.createdAt === null || row.updatedAt === null || row.externalOrderId === null || row.itemCount === null) {
+      throw new Error("Invalid grouped shipment row.");
+    }
+    const item = mapShipmentListRecord({
+      ...row,
+      id: row.id,
+      orderId: row.orderId,
+      status: row.status,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+      order: { orderNumber: row.orderNumber, externalOrderId: row.externalOrderId, sourceChannel: row.sourceChannel },
+      _count: { items: Number(row.itemCount) },
+    });
+    const group = groupedRows.get(row.orderId) ?? [];
+    group.push(item);
+    groupedRows.set(row.orderId, group);
+  }
+  return {
+    shipments: Array.from(groupedRows.values(), ([latest, ...history]) => ({ ...latest, history })),
+    totalItems: Number(rows[0]?.totalItems ?? 0),
+  };
+}
+
   tenantId: string,
   query: ShipmentListQuery,
 ): Promise<ShipmentListItem[]> {
@@ -732,7 +859,7 @@ export async function listShipments(
   }) : null;
   if (groups?.length === 0) return [];
   const rows = await prisma.shipment.findMany({
-    where: groups ? { tenantId, orderId: { in: groups.map(group => group.orderId) }, ...(query.carrierCode ? { carrierCode: query.carrierCode } : {}) } : buildShipmentWhereInput(tenantId, query),
+    where: groups ? { tenantId, order: { tenantId }, orderId: { in: groups.map(group => group.orderId) }, ...(query.carrierCode ? { carrierCode: query.carrierCode } : {}) } : buildShipmentWhereInput(tenantId, query),
     orderBy: groups ? [{ createdAt: "desc" }, { id: "desc" }] : { [query.sortBy]: query.sortOrder },
     skip: groups ? undefined : (query.page - 1) * query.pageSize,
     take: groups ? undefined : query.pageSize,
@@ -758,34 +885,13 @@ export async function listShipments(
       },
       _count: {
         select: {
-          items: true,
+          items: { where: { tenantId } },
         },
       },
     },
   });
 
-  const mapped = rows.map((row) => ({
-    id: row.id,
-    orderId: row.orderId,
-    orderNumber: row.order.orderNumber,
-    externalOrderId: row.order.externalOrderId,
-    sourceChannel: row.order.sourceChannel,
-    status: row.status,
-    carrierCode: row.carrierCode,
-    carrierIssue: getShipmentIssue(row),
-    vpSubmission: readVpSubmission(row.metadata),
-    carrierName: getFinalMileCarrier(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS" : row.carrierCode),
-    shippingMethod: getShippingMethod(row.metadata) ?? (row.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard"),
-    carrierAccountId: row.carrierAccountId,
-    carrierShipmentId: row.carrierShipmentId,
-    trackingNumber: row.trackingNumber,
-    actualShipAt: row.actualShipAt,
-    portalTrackingSyncState: getPortalTrackingSyncState(row.metadata),
-    labelUrl: row.labelUrl,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-    itemCount: row._count.items,
-  }));
+  const mapped = rows.map(mapShipmentListRecord);
   if (!groups) return mapped;
   return groups.flatMap(group => {
     const [latest, ...history] = mapped.filter(row => row.orderId === group.orderId);
@@ -1490,8 +1596,8 @@ function buildShipmentWhereInput(
   return {
     tenantId,
     ...(query.carrierCode ? { carrierCode: query.carrierCode } : {}),
+    order: { tenantId, ...(query.sourceChannel ? { sourceChannel: query.sourceChannel } : {}) },
     ...(query.status ? { status: query.status } : {}),
-    ...(query.sourceChannel ? { order: { sourceChannel: query.sourceChannel } } : {}),
     ...(query.orderId ? { orderId: query.orderId } : {}),
     ...(search
       ? {

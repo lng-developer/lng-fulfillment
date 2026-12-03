@@ -44,7 +44,7 @@ async function main() {
           assert.ok(serialized.includes('"some"'), 'search all historical shipments');
         }
         if (entry.model === prisma.shipment) {
-          assert.deepEqual(listed.order, { sourceChannel: 'ETSY' });
+          assert.deepEqual(listed.order, { tenantId: 'tenant-a', sourceChannel: 'ETSY' });
           assert.equal(listed.orderId, 'order');
         }
       }

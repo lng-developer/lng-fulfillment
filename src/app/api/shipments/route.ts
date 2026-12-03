@@ -20,12 +20,16 @@ const SHIPMENT_CREATE_ROLES: TenantRole[] = ["OWNER", "ADMIN", "OPERATOR"];
 
 export async function GET(request: Request) {
   try {
-    const context = await requireCurrentTenantContext();
+    const startedAt = performance.now();
+    const context = await requireTenantActor(undefined, { singleQuery: true });
+    const authenticatedAt = performance.now();
     const url = new URL(request.url);
     const query = validateShipmentListQuery(url.searchParams);
     const result = await listTenantShipments(context.tenantId, query);
 
-    return ok({ shipments: result.shipments }, result.meta);
+    const response = ok({ shipments: result.shipments }, result.meta);
+    response.headers.set("Server-Timing", `auth;dur=${(authenticatedAt - startedAt).toFixed(1)}, shipment;dur=${(performance.now() - authenticatedAt).toFixed(1)}`);
+    return response;
   } catch (error) {
     return handleShipmentError(error);
   }

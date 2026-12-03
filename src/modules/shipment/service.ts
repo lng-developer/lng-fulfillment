@@ -45,6 +45,7 @@ import {
   listEtsyTrackingSyncCandidates,
   listTrackingSyncCandidates,
   listShipments as listShipmentRecords,
+  listGroupedShipmentsPage,
   resetCancelledOrderRecords,
   savePortalTrackingSyncState,
   updateOrderWorkflowStatus,
@@ -176,10 +177,14 @@ export async function listTenantShipments(
   tenantId: string,
   query: ShipmentListQuery,
 ): Promise<{ shipments: ShipmentListItem[]; meta: PaginationMeta }> {
-  const [shipments, totalItems] = await Promise.all([
-    listShipmentRecords(tenantId, query),
-    countShipments(tenantId, query),
-  ]);
+  const canUseGroupedPage = query.groupByOrder && !query.search &&
+    Number.isSafeInteger((query.page - 1) * query.pageSize);
+  const { shipments, totalItems } = canUseGroupedPage
+    ? await listGroupedShipmentsPage(tenantId, query)
+    : await Promise.all([
+        listShipmentRecords(tenantId, query),
+        countShipments(tenantId, query),
+      ]).then(([shipments, totalItems]) => ({ shipments, totalItems }));
 
   return {
     shipments,

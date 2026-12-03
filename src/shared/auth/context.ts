@@ -95,6 +95,7 @@ export async function requireTenantAccess(
 
 export async function requireTenantActor(
   allowedRoles?: TenantRole[],
+  options?: { singleQuery?: boolean },
 ): Promise<TenantActorContext> {
   const timing = createSafeTimingLogger("requireTenantActor", {
     allowedRoleCount: allowedRoles?.length ?? 0,
@@ -103,7 +104,7 @@ export async function requireTenantActor(
   timing("cookieRead", {
     tokenPresent: Boolean(token),
   });
-  const context = await getCurrentTenantAccessSession(token, allowedRoles);
+  const context = await getCurrentTenantAccessSession(token, allowedRoles, options);
   timing("tenantAccessSessionLoaded", {
     role: context.role,
   });

@@ -15,6 +15,7 @@ import {
   deleteSessionByTokenHash,
   findSessionContextByTokenHash,
   findTenantAccessSessionByTokenHash,
+  findTenantAccessSessionByTokenHashSingleQuery,
   findUserByEmail,
   findUserWithPasswordById,
   getUserPlatformAdmin,
@@ -225,6 +226,7 @@ export async function getCurrentSession(
 export async function getCurrentTenantAccessSession(
   rawToken: string | undefined,
   allowedRoles?: TenantRole[],
+  options?: { singleQuery?: boolean },
 ): Promise<{
   actorUserId: string;
   tenantId: string;
@@ -239,7 +241,9 @@ export async function getCurrentTenantAccessSession(
   });
   const tokenHash = hashSessionToken(rawToken);
   timing("tokenHashed");
-  const session = await findTenantAccessSessionByTokenHash(tokenHash);
+  const session = options?.singleQuery
+    ? await findTenantAccessSessionByTokenHashSingleQuery(tokenHash)
+    : await findTenantAccessSessionByTokenHash(tokenHash);
   timing("sessionQueried", {
     found: Boolean(session),
     activeMembershipCount: session?.user.memberships.length ?? 0,
@@ -259,7 +263,7 @@ export async function getCurrentTenantAccessSession(
   }
 
   if (shouldUpdateSessionLastUsed(session.lastUsedAt)) {
-    await updateSessionLastUsed(tokenHash);
+    await updateSessionLastUsed(tokenHash, options?.singleQuery);
     timing("lastUsedUpdated");
   } else {
     timing("lastUsedSkipped");

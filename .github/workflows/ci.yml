@@ -10,6 +10,19 @@ jobs:
   verify:
     name: Verify
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: shipment_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d shipment_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
       APP_ENV: ci
       APP_URL: http://localhost:3000
@@ -47,6 +60,19 @@ jobs:
 
       - name: Prisma generate
         run: npm run prisma:generate
+
+      - name: Shipment query and tenant isolation regression
+        env:
+          APP_ENV: test
+          NODE_ENV: test
+          DATABASE_URL: postgresql://postgres@127.0.0.1:5432/shipment_test?schema=public
+          DIRECT_URL: postgresql://postgres@127.0.0.1:5432/shipment_test?schema=public
+          TEST_DATABASE_URL: postgresql://postgres@127.0.0.1:5432/shipment_test?schema=public
+          SHIPMENT_HTTP_TEST: "1"
+          SHIPMENT_SESSION_POOLER_ENABLED: "true"
+        run: |
+          npx prisma db push --skip-generate
+          npm run test:shipment:integration
 
       - name: Dependency audit
         # Tailwind's dev-tool transitive advisories currently require a breaking
