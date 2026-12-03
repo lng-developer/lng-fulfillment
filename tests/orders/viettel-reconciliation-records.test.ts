@@ -70,6 +70,12 @@ async function main() {
         writes = [];
         await assert.rejects(saveVpReplacement({ ...input, selectedCarrierShipmentId: 'other' }), /selected/);
         assert.equal(writes.length, 0);
+        input.selection.candidate.labelUrl = 'https://example.test/label.pdf';
+        await saveVpReplacement({ ...input, selectedCarrierShipmentId: 'EPK-new' });
+        assert.equal(writes.find(w => w.kind === 'new')!.data.status, 'LABEL_READY');
+        assert.equal(writes.find(w => w.kind === 'event')!.data.eventType, 'shipment.label_ready');
+        writes = [];
+        input.selection.candidate.labelUrl = null;
         input.order.shipments[0].status = 'IN_TRANSIT';
         await assert.rejects(saveVpReplacement({ ...input, selectedCarrierShipmentId: 'EPK-new' }), /selected/);
         assert.equal(writes.length, 0);

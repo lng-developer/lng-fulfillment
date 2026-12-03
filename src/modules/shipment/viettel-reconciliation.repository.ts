@@ -59,14 +59,14 @@ export async function saveVpReplacement(input: {
                     statusHistory: { create: { tenantId, status: verified.status, note: 'VP replacement reconciliation: previous carrier status verified; identifiers retained.', actorType: actor.actorType, actorId: actor.actorId } },
                 } });
         }
-        const status = candidate.status === 7 ? 'CANCELLED' : candidate.status === 3 ? 'DELIVERED' : candidate.status === 2 ? 'IN_TRANSIT' : 'TRACKING_PENDING';
+        const status = candidate.status === 7 ? 'CANCELLED' : candidate.status === 3 ? 'DELIVERED' : candidate.status === 2 ? 'IN_TRANSIT' : candidate.trackingNumber && candidate.labelUrl ? 'LABEL_READY' : 'TRACKING_PENDING';
         const shipment = await tx.shipment.create({ data: { tenantId, orderId: order.id, carrierCode: 'VIETTEL_POST', carrierAccountId: accountId,
                 carrierShipmentId: candidate.shipmentCode, trackingNumber: candidate.trackingNumber, labelUrl: candidate.labelUrl, status,
                 metadata: { ...(candidate.status === 7 ? { resetVerifiedAt: new Date().toISOString() } : {}), ...(submission && !input.selectedCarrierShipmentId ? { vpSubmission: submission } : {}), carrier: { shipmentCode: candidate.shipmentCode, remoteShipmentId: candidate.id }, reconciliation: { previousShipmentIds: selection.verified.map(s => s.shipmentId), ...(input.selectedCarrierShipmentId ? { operatorSelected: true } : {}) } },
                 items: { create: order.items.map(item => ({ tenantId, orderItemId: item.id, quantity: item.quantity })) },
                 statusHistory: { create: { tenantId, status, note: 'Linked the unique newer VP shipment on the same account; no carrier shipment created.', actorType: actor.actorType, actorId: actor.actorId } },
             }, select: { id: true } });
-        await createLifecycleOutboxInTransaction(tx, { eventType: candidate.status === 7 ? 'shipment.cancelled' : 'shipment.created', tenantId, orderId: order.id, shipmentId: shipment.id,
+        await createLifecycleOutboxInTransaction(tx, { eventType: candidate.status === 7 ? 'shipment.cancelled' : status === 'LABEL_READY' ? 'shipment.label_ready' : 'shipment.created', tenantId, orderId: order.id, shipmentId: shipment.id,
             externalOrderId: order.externalOrderId, shipment: { shipmentId: shipment.id, carrierCode: 'VIETTEL_POST', carrierShipmentId: candidate.shipmentCode,
                 trackingNumber: candidate.trackingNumber, labelUrl: candidate.labelUrl, status, actualShipAt: null } });
         const nextStatus = candidate.status === 7 ? 'FULFILLED' : order.status === 'ON_HOLD' ? 'ON_HOLD' : 'IN_PROCESSING';
