@@ -6,6 +6,7 @@ import {
   markLifecycleOutboxPending,
 } from "./repository";
 import type { LifecycleEventEnvelope } from "./types";
+import { loadLifecycleHoldPolicy } from "./selection-policy";
 
 export function buildSignedLifecycleDelivery(
   event: LifecycleEventEnvelope,
@@ -43,7 +44,8 @@ export async function deliverLifecycleEvent(
     headers: delivery.headers,
     body: delivery.body,
   });
-  return { delivered: response.ok, statusCode: response.status };
+  // A 202 response may mean the receiver skipped processing; keep it pending for review.
+  return { delivered: response.ok && response.status !== 202, statusCode: response.status };
 }
 
 const MAX_DELIVERY_ATTEMPTS = 5;
@@ -55,7 +57,7 @@ export async function deliverPendingLifecycleEvents(now = new Date()) {
     return { enabled: false, attempted: 0, delivered: 0, pending: 0, failed: 0 };
   }
 
-  const records = await listPendingLifecycleOutbox(now, 100);
+  const records = await listPendingLifecycleOutbox(now, 100, loadLifecycleHoldPolicy());
   const result = { enabled: true, attempted: 0, delivered: 0, pending: 0, failed: 0 };
 
   for (const record of records) {

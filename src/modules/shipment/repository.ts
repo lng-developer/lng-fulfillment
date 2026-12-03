@@ -17,6 +17,7 @@ import { AppError } from "@/shared/errors";
 import { stopAutoShipmentForReset } from "@/modules/auto-shipment/reset";
 import type { ResetVerification } from "./reset-policy";
 import { createLifecycleOutboxInTransaction } from "@/modules/callback/repository";
+import { updateViettelTrackingWithLifecycle } from "./viettel-lifecycle";
 import {
   etsyTrackingSyncOrderFilter,
   getEtsyTrackingSyncCreatedAfter,
@@ -718,7 +719,6 @@ export async function resetCancelledOrderRecords(input: {
   });
 }
 
-export async function listShipments(
 type ShipmentListRecord = {
   id: string;
   orderId: string;
@@ -846,6 +846,7 @@ export async function listGroupedShipmentsPage(
   };
 }
 
+export async function listShipments(
   tenantId: string,
   query: ShipmentListQuery,
 ): Promise<ShipmentListItem[]> {
@@ -1595,8 +1596,8 @@ function buildShipmentWhereInput(
   const search = normalizeFulfillmentSearch(query.search);
   return {
     tenantId,
-    ...(query.carrierCode ? { carrierCode: query.carrierCode } : {}),
     order: { tenantId, ...(query.sourceChannel ? { sourceChannel: query.sourceChannel } : {}) },
+    ...(query.carrierCode ? { carrierCode: query.carrierCode } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.orderId ? { orderId: query.orderId } : {}),
     ...(search
@@ -1658,31 +1659,7 @@ export async function linkViettelPostTrackingToShipment(input: {
   actorType: AuditActorType;
   actorId?: string;
 }) {
-  return prisma.shipment.update({
-    where: {
-      id: input.shipmentId,
-      tenantId: input.tenantId,
-      status: { not: "CANCELLED" },
-    },
-    data: {
-      carrierCode: "VIETTEL_POST",
-      carrierShipmentId: input.carrierShipmentId,
-      trackingNumber: normalizeViettelPostTrackingNumber(input.trackingNumber) ?? input.trackingNumber,
-      labelUrl: input.labelUrl ?? null,
-      status: input.status,
-      updatedAt: new Date(),
-      ...(input.metadata ? { metadata: input.metadata } : {}),
-      statusHistory: {
-        create: {
-          tenantId: input.tenantId,
-          status: input.status,
-          note: "Tracking synced from Viettel Post Global.",
-          actorType: input.actorType,
-          actorId: input.actorId,
-        },
-      },
-    },
-  });
+  return updateViettelTrackingWithLifecycle(prisma, input);
 }
 
 export async function createViettelPostShipmentForOrder(input: {

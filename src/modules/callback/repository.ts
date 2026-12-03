@@ -47,9 +47,9 @@ export async function createLifecycleOutboxInTransaction(
   });
 }
 
-export async function listPendingLifecycleOutbox(now: Date, take: number) {
+export async function listPendingLifecycleOutbox(now: Date, take: number, policy?: { tenantId: string; ids: string[] }) {
   return prisma.lifecycleEventOutbox.findMany({
-    where: { status: "PENDING", nextAttemptAt: { lte: now } },
+    where: { status: "PENDING", nextAttemptAt: { lte: now }, ...(policy ? { tenantId: policy.tenantId, id: { notIn: policy.ids } } : {}) },
     orderBy: { nextAttemptAt: "asc" },
     take,
   });
