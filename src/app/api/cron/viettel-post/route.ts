@@ -23,7 +23,7 @@ export async function GET(request: Request) {
     const result = await syncViettelPostTrackingBatch(tenantId, {
       actorType: "SYSTEM",
       actorId: "viettel-post-cron",
-    });
+    }, { cronNewTrackingOnly: true });
 
     return ok(result);
   } catch (error) {

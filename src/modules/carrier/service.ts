@@ -42,9 +42,12 @@ import {
   findCarrierMembershipForUser,
   listCarrierAccountRecords,
   listCarrierAccountSummaryRecords,
+  listRotatedCredentialRecords,
+  withCredentialRestoreTransaction,
   updateCarrierAccountRecord,
 } from "./repository";
 import { isKnownCarrierCode, normalizeCarrierCode } from "./registry";
+import { restoreCredentialInTransaction } from "./credential-restore";
 
 const CARRIER_ACCOUNT_MANAGE_ROLES: TenantRole[] = ["OWNER", "ADMIN"];
 const CARRIER_ACCOUNT_STATUSES = ["ACTIVE", "DISABLED"] as const;
@@ -698,6 +701,30 @@ export async function disableCarrierCredential(
   });
 
   return credential;
+}
+
+export async function listRestorableCarrierCredentials(tenantId: string, carrierAccountId: string, actorUserId: string) {
+  await assertCanManageCarrierCredentials(tenantId, actorUserId);
+  if (!await findCarrierAccountRecord(tenantId, carrierAccountId)) {
+    throw new AppError("NOT_FOUND", "Carrier account not found.", 404);
+  }
+  const [active, rotated] = await Promise.all([
+    findCarrierCredentialRecord(tenantId, carrierAccountId),
+    listRotatedCredentialRecords(tenantId, carrierAccountId),
+  ]);
+  return { activeId: active?.id ?? null, rotated };
+}
+
+export async function restoreCarrierCredential(tenantId: string, carrierAccountId: string, credentialId: string, expectedActiveId: string, actorUserId: string) {
+  await assertCanManageCarrierCredentials(tenantId, actorUserId);
+  if (!await findCarrierAccountRecord(tenantId, carrierAccountId)) {
+    throw new AppError("NOT_FOUND", "Carrier account not found.", 404);
+  }
+  if (!expectedActiveId || expectedActiveId.length > 200) {
+    throw new AppError("VALIDATION_ERROR", "Expected active credential is required.", 400);
+  }
+  const input = { tenantId, carrierAccountId, credentialId, expectedActiveId, actorUserId };
+  await withCredentialRestoreTransaction(input, (tx) => restoreCredentialInTransaction(input, tx, decryptCarrierCredentialPayload));
 }
 
 export async function resolveCarrierCredentials(

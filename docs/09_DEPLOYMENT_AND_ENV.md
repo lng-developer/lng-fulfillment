@@ -100,6 +100,7 @@ Nếu thiếu bất kỳ thông tin nào, không chạy migration.
 
 - `DATABASE_URL`
 - `TEST_DATABASE_URL=postgresql://test_user@localhost:5432/fulfillment_v2_test`
+- `SHIPMENT_SESSION_POOLER_ENABLED`: optional, defaults to `false`. On a long-running server using the Supabase shared transaction pooler, `true` uses its session pooler for the optimized shipment list and its authentication lookup. It reserves up to two additional database connections per application process, with a four-hour maximum idle lifetime; verify available connection capacity before enabling it. Connection failures fall back to the existing pool. Keep the flag off for serverless deployments unless their connection budget is explicitly sized.
 
 Placeholder trên chỉ minh họa test DB host/database và không chứa password. Secret thật phải nằm trong environment hoặc secret manager.
 

@@ -2,6 +2,7 @@ import { verifyVpResetClaim } from "./vp-reset-claim";
 import { reserveVpSubmission, finishVpSubmission } from "./vp-submission-repository";
 import { applyVpDeclarations } from "@/modules/vp-merchandise";
 import { reconcileVpReplacements } from "./viettel-reconciliation";
+import { selectLatestViettelRecord } from "./viettel-cron-selection";
 import type { Prisma } from "@prisma/client";
 import { recordUserAuditLog } from "@/modules/audit";
 import {
@@ -44,6 +45,7 @@ import {
   findYunWebhookShipment,
   listEtsyTrackingSyncCandidates,
   listTrackingSyncCandidates,
+  listGroupedShipmentsPage,
   listShipments as listShipmentRecords,
   resetCancelledOrderRecords,
   savePortalTrackingSyncState,
@@ -176,10 +178,14 @@ export async function listTenantShipments(
   tenantId: string,
   query: ShipmentListQuery,
 ): Promise<{ shipments: ShipmentListItem[]; meta: PaginationMeta }> {
-  const [shipments, totalItems] = await Promise.all([
-    listShipmentRecords(tenantId, query),
-    countShipments(tenantId, query),
-  ]);
+  const canUseGroupedPage = query.groupByOrder && !query.search &&
+    Number.isSafeInteger((query.page - 1) * query.pageSize);
+  const { shipments, totalItems } = canUseGroupedPage
+    ? await listGroupedShipmentsPage(tenantId, query)
+    : await Promise.all([
+        listShipmentRecords(tenantId, query),
+        countShipments(tenantId, query),
+      ]).then(([shipments, totalItems]) => ({ shipments, totalItems }));
 
   return {
     shipments,
@@ -1586,10 +1592,14 @@ async function resolveViettelPostSyncToken(tenantId: string): Promise<string> {
 export async function syncViettelPostTrackingBatch(
   tenantId: string,
   actor: ShipmentActor,
+  options?: { cronNewTrackingOnly?: boolean },
 ) {
-  const reconciliation = await reconcileVpReplacements(tenantId, actor);
+  const reconciliation = options?.cronNewTrackingOnly
+    ? { reconciled: 0, reviewRequired: 0, failedAccounts: 0 }
+    : await reconcileVpReplacements(tenantId, actor);
   const token = await resolveViettelPostSyncToken(tenantId).catch(() => null);
-  if (!token) return { ...(await syncViettelPostTrackingCandidates(tenantId, actor)), reconciliation };
+  if (!token && options?.cronNewTrackingOnly) throw new AppError("CARRIER_ERROR", "Viettel Post access token is not available.", 503);
+  if (!token) return { ...(await syncViettelPostTrackingCandidates(tenantId, actor)), source: "fallback" as const, reconciliation };
   const creds = await resolveCarrierRuntimeCredentials(tenantId, "VIETTEL_POST").catch(() => null);
   const p = creds?.payload as Record<string, unknown> | undefined;
   const baseOrderUrl =
@@ -1598,7 +1608,7 @@ export async function syncViettelPostTrackingBatch(
       : (process.env.VIETTEL_POST_ORDER_URL?.trim() || "https://api-global.viettelpost.vn");
   const searchUrl = resolveViettelPostOrderUrl(
     baseOrderUrl,
-    "/api/partner/order/shipment?skipCount=0&maxResultCount=200",
+    `/api/partner/order/shipment?skipCount=0&maxResultCount=${options?.cronNewTrackingOnly ? 50 : 200}`,
   );
 
   const res = await fetch(searchUrl, {
@@ -1609,7 +1619,8 @@ export async function syncViettelPostTrackingBatch(
   }).catch(() => null);
 
   if (!res || !res.ok) {
-    return { ...(await syncViettelPostTrackingCandidates(tenantId, actor)), reconciliation };
+    if (options?.cronNewTrackingOnly) throw new AppError("CARRIER_ERROR", "Viettel Post account lookup failed.", 503);
+    return { ...(await syncViettelPostTrackingCandidates(tenantId, actor)), source: "fallback" as const, reconciliation };
   }
 
   const data = await res.json();
@@ -1638,14 +1649,39 @@ export async function syncViettelPostTrackingBatch(
 
   let updated = 0;
   let created = 0;
+  let matched = 0;
+  const selectedRecords = new Set<(typeof vtpItems)[number]>();
+  const processedRecords = new Set<(typeof vtpItems)[number]>();
+  const skippedReasons = new Map<(typeof vtpItems)[number], string>();
 
   for (const order of matchedOrders) {
-    const vtp = vtpItems.find((it) =>
-      (it.orderId === order.externalOrderId || it.orderId === order.orderNumber) &&
-      !order.shipments.some(s => s.status === "CANCELLED" && matchesViettelShipment(s, it)) &&
-      (!order.shipments.length || order.shipments.some(s => s.status !== "CANCELLED" && matchesViettelShipment(s, it))),
-    );
+    const orderRecords = vtpItems.filter((it) => it.orderId === order.externalOrderId || it.orderId === order.orderNumber);
+    if (options?.cronNewTrackingOnly && order.shipments.some((shipment) => Boolean(shipment.trackingNumber?.trim()))) {
+      for (const item of orderRecords) skippedReasons.set(item, "Bỏ qua: đơn đã có mã tracking.");
+      continue;
+    }
+    const eligible = (it: (typeof vtpItems)[number]) => !order.shipments.some(s => s.status === "CANCELLED" && matchesViettelShipment(s, it)) && (!order.shipments.length || order.shipments.some(s => s.status !== "CANCELLED" && matchesViettelShipment(s, it)));
+    const latest = options?.cronNewTrackingOnly ? selectLatestViettelRecord(orderRecords) : null;
+    let verifiedLatest = true;
+    if (options?.cronNewTrackingOnly && latest) {
+      try {
+        if (!creds || !order.externalOrderId) throw new Error("Cannot verify order");
+        const allRecords = await lookupViettelPostOrderShipments({ tenantId, credentials: creds }, order.externalOrderId);
+        const verified = selectLatestViettelRecord(allRecords);
+        verifiedLatest = !!verified && Boolean((latest.id && verified.id === latest.id) || ((latest.vtpOrderNumber || latest.shipmentCode) && verified.shipmentCode === (latest.vtpOrderNumber || latest.shipmentCode)));
+      } catch { verifiedLatest = false; }
+    }
+    const vtp = options?.cronNewTrackingOnly ? (latest && verifiedLatest && eligible(latest) ? latest : null) : orderRecords.find(eligible);
+    if (options?.cronNewTrackingOnly) {
+      for (const item of orderRecords) {
+        if (!latest) skippedReasons.set(item, "Không xác định được bản ghi mới nhất; cần kiểm tra thời gian tạo.");
+        else if (item !== latest) skippedReasons.set(item, "Bỏ qua bản ghi cũ hơn của cùng đơn.");
+        else if (!verifiedLatest) skippedReasons.set(item, "Không xác minh được đây là bản ghi mới nhất của đơn; cần kiểm tra.");
+        else if (!vtp) skippedReasons.set(item, "Bản ghi mới nhất không khớp vận đơn hiện có.");
+      }
+    }
     if (!vtp) continue;
+    selectedRecords.add(vtp);
 
     const rawTracking = vtp.trackingCode || vtp.trackingNumber;
     const trackingNumber = normalizeViettelPostTrackingNumber(rawTracking) || "";
@@ -1696,6 +1732,8 @@ export async function syncViettelPostTrackingBatch(
           !getFinalMileCarrier(s.metadata) ||
           !getShippingMethod(s.metadata);
 
+        matched++;
+        processedRecords.add(vtp);
         if (needsUpdate) {
           await linkViettelPostTrackingToShipment({
             tenantId,
@@ -1723,8 +1761,8 @@ export async function syncViettelPostTrackingBatch(
               actualShipAt: s.actualShipAt ?? undefined,
             });
           }
+          updated++;
         }
-        updated++;
       }
     } else {
       await createViettelPostShipmentForOrder({
@@ -1743,10 +1781,30 @@ export async function syncViettelPostTrackingBatch(
         actorId: actor.actorId,
       });
       created++;
+      matched++;
+      processedRecords.add(vtp);
     }
   }
 
+  const unprocessedRecords = vtpItems.filter((item) => !processedRecords.has(item)).map((item) => {
+    const orderExists = matchedOrders.some((order) => item.orderId === order.externalOrderId || item.orderId === order.orderNumber);
+    let reason = "Bản ghi chưa được chọn để xử lý trong lượt này.";
+    if (skippedReasons.has(item)) reason = skippedReasons.get(item)!;
+    else if (!orderExists) reason = "Không tìm thấy đơn hàng tương ứng trong Fulfillment.";
+    else if (selectedRecords.has(item)) {
+      const tracking = normalizeViettelPostTrackingNumber(item.trackingCode || item.trackingNumber);
+      if (!tracking && !item.vtpOrderNumber && !item.shipmentCode) reason = "Thiếu mã tracking và mã vận đơn Viettel.";
+      else if (normalizeTrackingStatus(typeof item.status === "number" ? item.status : null) === "UNKNOWN") reason = "Trạng thái Viettel chưa được hỗ trợ.";
+      else reason = "Không có vận đơn phù hợp với tài khoản Viettel đang đồng bộ.";
+    }
+    return { orderId: item.orderId || "", shipmentCode: item.vtpOrderNumber || item.shipmentCode || "", reason };
+  });
+
   return {
+    unprocessedRecords,
+    ...(options?.cronNewTrackingOnly ? { selectionPolicy: "latest_in_page" as const } : {}),
+    source: "batch" as const,
+    matched,
     attempted: vtpItems.length,
     synced: updated + created,
     noActualShipEvent: 0,

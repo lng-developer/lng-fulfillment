@@ -12,6 +12,7 @@ import { MembersTab } from "./MembersTab";
 import { ShipmentAutomationTab } from "./ShipmentAutomationTab";
 import { TenantProfileTab } from "./TenantProfileTab";
 import { VpMerchandiseTab } from "./VpMerchandiseTab";
+import { TrackingCronTab } from "./TrackingCronTab";
 
 type SettingsTab = {
   id: string;
@@ -71,6 +72,12 @@ export function SettingsShell({
         label: "Shipment Automation",
         visible: can.manageShipmentAutomation(role),
         render: () => <ShipmentAutomationTab role={role} />,
+      },
+      {
+        id: "tracking-cron",
+        label: "Cron Tracking",
+        visible: can.manageShipmentAutomation(role),
+        render: () => <TrackingCronTab />,
       },
       {
         id: "audit-logs",

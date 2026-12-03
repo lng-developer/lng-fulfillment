@@ -30,6 +30,8 @@ export {
   listCarrierAccounts,
   listGkeLogisticsServicesForAccount,
   listManagedCarrierAccounts,
+  listRestorableCarrierCredentials,
+  restoreCarrierCredential,
   resolveCarrierCredentials,
   resolveCarrierRuntimeCredentials,
   saveCarrierCredential,
