@@ -101,10 +101,14 @@ function getCredentialState(account: CarrierAccount) {
     };
   }
 
-  const liveEnabled =
-    "liveEnabled" in account.credential
-      ? Boolean(account.credential.liveEnabled)
-      : false;
+  const liveEnabled = account.credential.safeConfig?.liveEnabled;
+
+  if (typeof liveEnabled !== "boolean") {
+    return {
+      label: "Warning: Mode unknown",
+      variant: "warning" as const,
+    };
+  }
 
   return liveEnabled
     ? {
