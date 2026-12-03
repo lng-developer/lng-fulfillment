@@ -7,6 +7,11 @@ import type {
 import { CarrierAccountStatus, CarrierCredentialStatus } from "@prisma/client";
 
 import { prisma } from "@/shared/db";
+import type { RestoreInput, RestoreTransaction } from "./credential-restore";
+
+async function lockCarrierAccount(tx: Prisma.TransactionClient, tenantId: string, carrierAccountId: string) {
+  await tx.$queryRaw`SELECT id FROM "CarrierAccount" WHERE id = ${carrierAccountId} AND "tenantId" = ${tenantId} FOR UPDATE`;
+}
 
 const carrierCredentialSafeSelect = {
   id: true,
@@ -227,6 +232,7 @@ export async function createCarrierCredentialRecord(input: {
   actorUserId: string;
 }) {
   return prisma.$transaction(async (tx) => {
+    await lockCarrierAccount(tx, input.tenantId, input.carrierAccountId);
     const rotated = await tx.carrierCredential.updateMany({
       where: {
         tenantId: input.tenantId,
@@ -271,7 +277,9 @@ export async function disableCarrierCredentialRecord(input: {
   credentialId: string;
   actorUserId: string;
 }) {
-  const result = await prisma.carrierCredential.updateMany({
+  return prisma.$transaction(async (tx) => {
+  await lockCarrierAccount(tx, input.tenantId, input.carrierAccountId);
+  const result = await tx.carrierCredential.updateMany({
     where: {
       tenantId: input.tenantId,
       carrierAccountId: input.carrierAccountId,
@@ -287,13 +295,37 @@ export async function disableCarrierCredentialRecord(input: {
     return null;
   }
 
-  return prisma.carrierCredential.findFirst({
+  return tx.carrierCredential.findFirst({
     where: {
       tenantId: input.tenantId,
       carrierAccountId: input.carrierAccountId,
       id: input.credentialId,
     },
     select: carrierCredentialSafeSelect,
+  });
+  });
+}
+
+export async function listRotatedCredentialRecords(tenantId: string, carrierAccountId: string) {
+  return prisma.carrierCredential.findMany({
+    where: { tenantId, carrierAccountId, status: CarrierCredentialStatus.ROTATED },
+    select: { id: true, createdAt: true, rotatedAt: true, expiresAt: true },
+    orderBy: { rotatedAt: "desc" },
+    take: 50,
+  });
+}
+
+export async function withCredentialRestoreTransaction(input: RestoreInput, action: (tx: RestoreTransaction) => Promise<void>) {
+  await prisma.$transaction(async (tx) => {
+    await lockCarrierAccount(tx, input.tenantId, input.carrierAccountId);
+    const scope = { tenantId: input.tenantId, carrierAccountId: input.carrierAccountId };
+    await action({
+      findTarget: () => tx.carrierCredential.findFirst({ where: { ...scope, id: input.credentialId }, select: { id: true, status: true, expiresAt: true, encryptedPayload: true } }),
+      findActive: () => tx.carrierCredential.findMany({ where: { ...scope, status: CarrierCredentialStatus.ACTIVE }, select: { id: true } }),
+      rotateActive: async () => (await tx.carrierCredential.updateMany({ where: { ...scope, id: input.expectedActiveId, status: CarrierCredentialStatus.ACTIVE }, data: { status: CarrierCredentialStatus.ROTATED, rotatedAt: new Date(), updatedBy: input.actorUserId } })).count,
+      activateTarget: async () => (await tx.carrierCredential.updateMany({ where: { ...scope, id: input.credentialId, status: CarrierCredentialStatus.ROTATED }, data: { status: CarrierCredentialStatus.ACTIVE, rotatedAt: null, updatedBy: input.actorUserId } })).count,
+      audit: async () => { await tx.auditLog.create({ data: { tenantId: input.tenantId, actorUserId: input.actorUserId, actorType: "USER", action: "CARRIER_CREDENTIAL_RESTORED", resourceType: "CarrierCredential", resourceId: input.credentialId, metadata: { carrierAccountId: input.carrierAccountId, previousId: input.expectedActiveId } } }); },
+    });
   });
 }
 
