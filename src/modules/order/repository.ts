@@ -327,7 +327,7 @@ export async function listOrders(
   query: OrderListQuery,
 ): Promise<OrderListItem[]> {
   const rows = await prisma.order.findMany({
-    where: buildOrderWhereInput(tenantId, query),
+    where: await buildOrderWhereInput(tenantId, query),
     orderBy: {
       [query.sortBy]: query.sortOrder,
     },
@@ -366,9 +366,7 @@ export async function listOrders(
         },
       },
       shipments: {
-        orderBy: {
-          createdAt: "desc",
-        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
         take: 1,
         select: {
           id: true,
@@ -457,7 +455,7 @@ export async function countOrders(
   query: OrderListQuery,
 ): Promise<number> {
   return prisma.order.count({
-    where: buildOrderWhereInput(tenantId, query),
+    where: await buildOrderWhereInput(tenantId, query),
   });
 }
 
@@ -510,7 +508,7 @@ export async function listOrderDetailPage(
   query: OrderListQuery,
 ): Promise<OrderDetail[]> {
   const rows = await prisma.order.findMany({
-    where: buildOrderWhereInput(tenantId, query),
+    where: await buildOrderWhereInput(tenantId, query),
     orderBy: {
       [query.sortBy]: query.sortOrder,
     },
@@ -598,9 +596,7 @@ const orderDetailSelect = {
     },
   },
   shipments: {
-    orderBy: {
-      createdAt: "desc",
-    },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     select: {
       id: true,
       status: true,
@@ -1170,13 +1166,25 @@ async function findOrderByExternalIdInTransaction(
   });
 }
 
-function buildOrderWhereInput(
+async function buildOrderWhereInput(
   tenantId: string,
   query: OrderListQuery,
-): Prisma.OrderWhereInput {
+): Promise<Prisma.OrderWhereInput> {
   const search = normalizeFulfillmentSearch(query.search);
+  // Filter the latest attempt, so a successful retry clears historical errors.
+  const failedOrders = query.hasShipmentError
+    ? await prisma.$queryRaw<Array<{ orderId: string }>>`
+        SELECT "orderId" FROM (
+          SELECT "orderId", "status",
+            ROW_NUMBER() OVER (PARTITION BY "orderId" ORDER BY "createdAt" DESC, "id" DESC) AS attempt
+          FROM "Shipment" WHERE "tenantId" = ${tenantId}
+        ) latest
+        WHERE attempt = 1 AND "status" IN ('FAILED_CREATE', 'EXCEPTION')
+      `
+    : undefined;
   return {
     tenantId,
+    ...(failedOrders ? { id: { in: failedOrders.map((order) => order.orderId) } } : {}),
     ...(query.pendingVp ? {
       AND: [{ status: { in: ["READY_TO_SHIP", "FULFILLED"] } }],
       shipments: { none: {
@@ -1327,6 +1335,7 @@ export async function listOrdersForExport(
     sourceChannel?: OrderSourceChannel;
     search?: string;
     pendingVp?: boolean;
+    hasShipmentError?: boolean;
     sortOrder?: "asc" | "desc";
     from?: Date;
     to?: Date;
@@ -1336,13 +1345,14 @@ export async function listOrdersForExport(
     tenantId,
     ...(query.orderIds?.length
       ? { id: { in: query.orderIds } }
-      : buildOrderWhereInput(tenantId, {
+      : await buildOrderWhereInput(tenantId, {
           page: 1,
           pageSize: 2000,
           status: query.status,
           sourceChannel: query.sourceChannel,
           search: query.search,
           pendingVp: query.pendingVp,
+          hasShipmentError: query.hasShipmentError,
           from: query.from,
           to: query.to,
           sortBy: "receivedAt",

@@ -584,6 +584,7 @@ export async function exportOrdersCsv(
     sourceChannel?: OrderSourceChannel;
     search?: string;
     pendingVp?: boolean;
+    hasShipmentError?: boolean;
     sortOrder?: "asc" | "desc";
     from?: Date;
     to?: Date;

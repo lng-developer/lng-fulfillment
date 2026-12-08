@@ -114,6 +114,26 @@ test("maps order creation to GKE parcel_list with nested item_list", async () =>
   assert.equal(result.trackingNumber, "TRK123");
 });
 
+test("sends the complete recipient name only once, including care-of details", async () => {
+  for (const name of ["Ashleigh Strube c/o Rose Koval", "Alex", "Nguyễn Thị Mai"]) {
+    let recipient: Record<string, unknown> | undefined;
+    const adapter = createGkeLogisticsAdapter({
+      fetchImpl: async (url, init) => {
+        if (String(url).endsWith("auth/login/")) {
+          return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+        }
+        recipient = JSON.parse(String(init?.body)).consignee_info;
+        return Response.json({ code: 200, success: true, data: { order_num: "MOCK" } });
+      },
+    });
+    await adapter.createShipment({ ...shipmentInput, recipient: { ...shipmentInput.recipient, name } }, context());
+    assert.ok(recipient);
+    assert.equal(recipient.full_name, name);
+    assert.equal(Object.hasOwn(recipient, "first_name"), false);
+    assert.equal(Object.hasOwn(recipient, "last_name"), false);
+  }
+});
+
 test("uses 0.05 kg for a parcel with no recorded weight", async () => {
   const adapter = createGkeLogisticsAdapter({
     fetchImpl: async (input, init) => {

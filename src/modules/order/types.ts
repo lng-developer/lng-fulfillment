@@ -143,6 +143,7 @@ export type OrderListQuery = {
   sourceChannel?: OrderSourceChannel;
   autoShipmentStatus?: AutoShipmentJobStatus;
   pendingVp?: boolean;
+  hasShipmentError?: boolean;
   search?: string;
   from?: Date;
   to?: Date;

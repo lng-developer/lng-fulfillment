@@ -56,13 +56,15 @@ export async function GET(request: Request) {
         : new Date(toStr)
       : undefined;
 
+    const validatedQuery = validateOrderListQuery(searchParams);
     const result = await exportOrdersCsv(context.tenantId, {
       orderIds,
       status,
       sourceChannel,
       search,
       pendingVp: parsePendingVpFilter(searchParams.get("pendingVp")),
-      sortOrder: validateOrderListQuery(searchParams).sortOrder,
+      sortOrder: validatedQuery.sortOrder,
+      hasShipmentError: validatedQuery.hasShipmentError,
       from,
       to,
     });

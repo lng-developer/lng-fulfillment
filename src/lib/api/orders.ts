@@ -18,6 +18,7 @@ export interface OrderListParams {
   sourceChannel?: string;
   autoShipmentStatus?: string;
   pendingVp?: boolean;
+  hasShipmentError?: boolean;
   search?: string;
   from?: string;
   to?: string;

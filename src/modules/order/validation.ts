@@ -100,6 +100,7 @@ export function validateOrderListQuery(
       searchParams.get("autoShipmentStatus"),
     ),
     pendingVp: parsePendingVpFilter(searchParams.get("pendingVp")),
+    hasShipmentError: parseShipmentErrorFilter(searchParams.get("hasShipmentError")),
     search: optionalString(searchParams.get("search")),
     from: parseOptionalDate(searchParams.get("from"), "from"),
     to: parseOptionalDate(searchParams.get("to"), "to", true),
@@ -753,4 +754,11 @@ export function parsePendingVpFilter(value: string | null): boolean | undefined 
   if (value === "true") return true;
   if (value === "false") return false;
   throw new AppError("VALIDATION_ERROR", "pendingVp must be true or false.", 400);
+}
+
+function parseShipmentErrorFilter(value: string | null): boolean | undefined {
+  if (value === null || value === "") return undefined;
+  if (value === "true") return true;
+  if (value === "false") return false;
+  throw new AppError("VALIDATION_ERROR", "hasShipmentError must be true or false.", 400);
 }

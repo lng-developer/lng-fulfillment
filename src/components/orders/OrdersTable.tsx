@@ -118,6 +118,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [pendingVp, setPendingVp] = useState(false);
+  const [hasShipmentError, setHasShipmentError] = useState(false);
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [sourceChannel, setSourceChannel] = useState("");
   const [fromDate, setFromDate] = useState("");
@@ -233,6 +234,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
             status,
             sourceChannel,
             pendingVp: pendingVp || undefined,
+            hasShipmentError: hasShipmentError || undefined,
             from: fromDate || undefined,
             to: toDate || undefined,
           },
@@ -277,7 +279,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
     loadOrders();
 
     return () => controller.abort();
-  }, [fromDate, page, reloadKey, search, sourceChannel, status, toDate, pendingVp, sortOrder]);
+  }, [fromDate, page, reloadKey, search, sourceChannel, status, toDate, pendingVp, hasShipmentError, sortOrder]);
 
   const toggleRow = useCallback(
     (orderId: string) => {
@@ -567,6 +569,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
       } else {
         if (status) params.set("status", status);
         if (pendingVp) params.set("pendingVp", "true");
+        if (hasShipmentError) params.set("hasShipmentError", "true");
         if (sourceChannel) params.set("sourceChannel", sourceChannel);
         if (search) params.set("search", search);
         if (fromDate) params.set("from", fromDate);
@@ -764,6 +767,19 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
               className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
             />
             Chờ gửi VP
+          </label>
+          <label className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={hasShipmentError}
+              onChange={(event) => {
+                setHasShipmentError(event.target.checked);
+                setPage(1);
+                setSelectedIds(new Set());
+              }}
+              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+            />
+            Có lỗi vận đơn
           </label>
           <select
             aria-label="Sắp xếp theo thời gian nhận đơn"

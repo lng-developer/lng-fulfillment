@@ -298,7 +298,6 @@ function buildShipperInfo(config: GkeLogisticsConfig) {
 
 function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsConfig) {
   const recipient = input.recipient ?? {};
-  const [firstName = "", ...lastNames] = (recipient.name ?? "").trim().split(/\s+/);
   const packageWeight = getGkePackageWeight(input);
   const hsCode = readString(input.metadata?.hsCode);
   const shipperInfo = buildShipperInfo(config);
@@ -308,8 +307,6 @@ function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsC
     ...(shipperInfo ? { shipper_info: shipperInfo } : {}),
     consignee_info: {
       full_name: recipient.name,
-      first_name: firstName,
-      last_name: lastNames.join(" "),
       phone: recipient.phone ?? "",
       mobile: recipient.phone ?? "",
       email: recipient.email ?? "",
