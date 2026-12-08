@@ -337,7 +337,7 @@ export function ShipmentDetailPanel({
                     </div>
                   ) : null}
 
-                  {shipment.vpSubmission && <p className="text-xs text-indigo-700">Lần gửi VP {shipment.vpSubmission.attempt} · Mã tham chiếu: {shipment.vpSubmission.reference}</p>}
+                  {shipment.vpSubmission && <p className="text-xs text-[#004c3f]">Lần gửi VP {shipment.vpSubmission.attempt} · Mã tham chiếu: {shipment.vpSubmission.reference}</p>}
                   {shipment.carrierShipmentId && shipment.carrierShipmentId !== shipment.trackingNumber ? (
                     <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
                       <span className="text-slate-500 font-medium">Mã vận đơn đối tác</span>
@@ -451,7 +451,7 @@ export function ShipmentDetailPanel({
                   {shipment.orderId ? (
                     <Link
                       href={`/orders?search=${encodeURIComponent(orderIdentifier ?? "")}`}
-                      className="font-mono font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
+                      className="font-mono font-semibold text-[#008060] hover:text-[#004c3f] hover:underline"
                     >
                       {orderIdentifier}
                     </Link>
@@ -464,7 +464,7 @@ export function ShipmentDetailPanel({
               </PanelSection>
 
               {/* Chỉ hiển thị Preflight & Execute khi đơn ở trạng thái DRAFT hoặc FAILED_CREATE */}
-              {shipment && carrierCode === "VIETTEL_POST" && EXECUTABLE_STATUSES.has(shipment.status) && can.executeShipment(role) && <p className="text-xs text-indigo-700">Gửi lại VP từ trang <a href="/orders" className="underline">Đơn hàng</a> để giữ đúng mã lần gửi và tránh tạo trùng. Mã đơn: {shipment.externalOrderId}</p>}
+              {shipment && carrierCode === "VIETTEL_POST" && EXECUTABLE_STATUSES.has(shipment.status) && can.executeShipment(role) && <p className="text-xs text-[#004c3f]">Gửi lại VP từ trang <a href="/orders" className="underline">Đơn hàng</a> để giữ đúng mã lần gửi và tránh tạo trùng. Mã đơn: {shipment.externalOrderId}</p>}
               {canShowExecute ? (
                 <>
                   <PanelSection icon={<ShieldCheck className="h-4 w-4" />} title="Kiểm tra Preflight">
@@ -578,7 +578,7 @@ function PanelSection({
   return (
     <section className="grid gap-3 border-b border-slate-200/80 pb-5 last:border-0">
       <div className="flex items-center gap-2 text-slate-500">
-        <span className="text-indigo-600">{icon}</span>
+        <span className="text-[#008060]">{icon}</span>
         <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
           {title}
         </h3>

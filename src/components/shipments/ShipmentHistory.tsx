@@ -16,7 +16,7 @@ export function ShipmentHistory({ shipments, onSelect }: { shipments: ShipmentLi
         {shipment.vpSubmission && <span className="font-mono">Lần {shipment.vpSubmission.attempt} · {shipment.vpSubmission.reference}</span>}
         {shipment.trackingNumber && <span className="inline-flex items-center gap-1 font-mono">{shipment.trackingNumber}<CopyButton value={shipment.trackingNumber} label="Sao chép tracking cũ" /></span>}
         <span className="text-slate-500">Tạo: {new Date(shipment.createdAt).toLocaleString('vi-VN', {timeZone:'Asia/Ho_Chi_Minh'})}</span>
-        <button type="button" className="rounded px-2 py-1 font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:ring-2 focus-visible:ring-indigo-500" onClick={() => onSelect(shipment.id)}>Xem chi tiết</button>
+        <button type="button" className="rounded px-2 py-1 font-medium text-[#004c3f] hover:bg-[#e3f1df] focus-visible:ring-2 focus-visible:ring-[#008060]" onClick={() => onSelect(shipment.id)}>Xem chi tiết</button>
       </li>)}
     </ul>
   </div>;

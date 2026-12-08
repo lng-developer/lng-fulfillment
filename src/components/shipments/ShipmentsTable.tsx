@@ -176,7 +176,7 @@ export function ShipmentsTable({
                 className={cn(
                   "relative py-3 text-xs font-medium transition-colors hover:text-slate-900",
                   active
-                    ? "font-semibold text-indigo-600 border-b-2 border-indigo-600 -mb-px"
+                    ? "font-semibold text-[#008060] border-b-2 border-[#008060] -mb-px"
                     : "text-slate-500",
                 )}
                 key={tab.value}
@@ -235,7 +235,7 @@ export function ShipmentsTable({
         <div className="relative flex-1 max-w-md">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-8 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-8 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
             value={searchInput}
@@ -243,7 +243,7 @@ export function ShipmentsTable({
         </div>
 
         <select
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
           onChange={(e) => {
             setStatus(e.target.value);
             setPage(1);
@@ -270,10 +270,10 @@ export function ShipmentsTable({
           icon={<Truck className="h-6 w-6" />}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left">
-              <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-full divide-y divide-[#e1e3e5] text-left">
+              <thead className="bg-[#f6f6f7] text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
                 <tr>
                   <th className="px-3.5 py-2.5">Mã Vận đơn & Đơn</th>
                   <th className="px-3.5 py-2.5">Hãng (Amazon)</th>
@@ -340,7 +340,7 @@ export function ShipmentsTable({
                     <td className="px-3.5 py-2.5">
                       {shipment.trackingNumber ? (
                         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <span className="font-mono font-bold text-indigo-700 text-[11px]">
+                          <span className="font-mono font-bold text-[#004c3f] text-[11px]">
                             {shipment.trackingNumber}
                           </span>
                           <CopyButton value={shipment.trackingNumber} label="Sao chép tracking" />
@@ -403,7 +403,7 @@ export function ShipmentsTable({
                         )}
                         {!!shipment.history?.length && (
                           <button type="button" aria-expanded={!!expandedHistory[shipment.orderId]} aria-controls={`history-${shipment.orderId}`}
-                            className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-indigo-500"
+                            className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#008060]"
                             onClick={() => setExpandedHistory(current => ({...current, [shipment.orderId]: !current[shipment.orderId]}))}>
                             Lịch sử ({shipment.history.length})
                           </button>

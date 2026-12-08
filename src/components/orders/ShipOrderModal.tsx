@@ -300,7 +300,7 @@ export function ShipOrderModal({
                 "grid h-9 w-9 place-items-center rounded-lg border shadow-sm",
                 carrierCode === "VIETTEL_POST"
                   ? "bg-rose-50 text-rose-600 border-rose-200/60"
-                  : "bg-indigo-50 text-indigo-600 border-indigo-200/60",
+                  : "bg-[#e3f1df] text-[#008060] border-[#aee9d1]/60",
               )}
             >
               {carrierCode === "VIETTEL_POST" ? (
@@ -324,7 +324,7 @@ export function ShipOrderModal({
                     "font-mono text-xs font-semibold px-2 py-0.5 rounded border",
                     carrierCode === "VIETTEL_POST"
                       ? "text-rose-700 bg-rose-50 border-rose-200"
-                      : "text-indigo-700 bg-indigo-50 border-indigo-200",
+                      : "text-[#004c3f] bg-[#e3f1df] border-[#aee9d1]",
                   )}
                 >
                   #{order.orderNumber ?? order.externalOrderId}
@@ -332,7 +332,7 @@ export function ShipOrderModal({
               </div>
               <p className="mt-0.5 text-xs text-slate-500">
                 Kiểm tra thông số đóng gói và xác nhận tạo nhãn in với hãng vận chuyển.
-                {carrierCode === "VIETTEL_POST" && detail?.vpSubmission && <span className="mt-1 block font-medium text-indigo-700">Lần gửi VP {detail.vpSubmission.attempt} · Mã tham chiếu: {detail.vpSubmission.reference}. Giữ nguyên mã đơn gốc; vận đơn cũ nằm trong lịch sử.</span>}
+                {carrierCode === "VIETTEL_POST" && detail?.vpSubmission && <span className="mt-1 block font-medium text-[#004c3f]">Lần gửi VP {detail.vpSubmission.attempt} · Mã tham chiếu: {detail.vpSubmission.reference}. Giữ nguyên mã đơn gốc; vận đơn cũ nằm trong lịch sử.</span>}
               </p>
             </div>
           </div>
@@ -373,7 +373,7 @@ export function ShipOrderModal({
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
                   carrierCode === "GKE_LOGISTICS"
-                    ? "bg-white text-indigo-700 border-indigo-300 shadow-sm ring-2 ring-indigo-500/20"
+                    ? "bg-white text-[#004c3f] border-[#8cdbb9] shadow-sm ring-2 ring-[#008060]/20"
                     : "bg-slate-100/60 text-slate-600 border-slate-200 hover:bg-white hover:text-slate-900",
                 )}
                 disabled={controlsDisabled}
@@ -396,18 +396,18 @@ export function ShipOrderModal({
             </div>
 
             {carrierCode === "GKE_LOGISTICS" && (
-              <div className="mt-3 rounded-lg border border-indigo-200 bg-indigo-50/60 p-3 animate-in fade-in duration-150">
+              <div className="mt-3 rounded-lg border border-[#aee9d1] bg-[#e3f1df]/60 p-3 animate-in fade-in duration-150">
                 <div className="flex items-center justify-between mb-1.5">
-                  <label className="text-xs font-semibold text-indigo-900 flex items-center gap-1.5">
-                    <span className="h-2 w-2 rounded-full bg-indigo-500 animate-pulse" />
+                  <label className="text-xs font-semibold text-[#004c3f] flex items-center gap-1.5">
+                    <span className="h-2 w-2 rounded-full bg-[#e3f1df]0 animate-pulse" />
                     Tài khoản kết nối GKE Logistics:
                   </label>
-                  <span className="text-[11px] font-medium text-indigo-700">
+                  <span className="text-[11px] font-medium text-[#004c3f]">
                     GKE OpenAPI
                   </span>
                 </div>
                 <select
-                  className="h-9 w-full rounded-md border border-indigo-300 bg-white px-3 text-xs font-medium text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  className="h-9 w-full rounded-md border border-[#8cdbb9] bg-white px-3 text-xs font-medium text-slate-800 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
                   disabled={controlsDisabled || loadingAccounts}
                   onChange={(e) => setSelectedGkeAccountId(e.target.value || null)}
                   value={selectedGkeAccountId ?? ""}
@@ -482,7 +482,7 @@ export function ShipOrderModal({
                 <Package
                   className={cn(
                     "h-4 w-4",
-                    carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-indigo-600",
+                    carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-[#008060]",
                   )}
                 />
                 Thông số kiện hàng (Trọng lượng & Kích thước)
@@ -529,7 +529,7 @@ export function ShipOrderModal({
                     Dịch vụ vận chuyển (Carrier Method)
                   </label>
                   <select
-                    className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-mono text-xs text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="h-9 w-full rounded-md border border-slate-300 bg-white px-3 font-mono text-xs text-slate-800 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
                     disabled={controlsDisabled}
                     onChange={(event) => setShippingMethodCode(event.target.value)}
                     value={shippingMethodCode}
@@ -570,7 +570,7 @@ export function ShipOrderModal({
                 <Boxes
                   className={cn(
                     "h-4 w-4",
-                    carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-indigo-600",
+                    carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-[#008060]",
                   )}
                 />
                 Khai báo hàng hóa ({parcels.length} sản phẩm)
@@ -723,7 +723,7 @@ export function ShipOrderModal({
               <UserRound
                 className={cn(
                   "h-4 w-4",
-                  carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-indigo-600",
+                  carrierCode === "VIETTEL_POST" ? "text-rose-600" : "text-[#008060]",
                 )}
               />
               Người nhận & Địa chỉ giao hàng
@@ -750,7 +750,7 @@ export function ShipOrderModal({
                 aria-describedby="recipient-phone-help"
                 placeholder="Nhập SĐT kèm mã quốc gia"
                 onChange={(event) => setReceiverValues((current) => ({ ...current, phone: event.target.value }))}
-                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="mt-1 h-9 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
               />
             </label>
             <p id="recipient-phone-help" className={cn("mt-1 text-xs", phoneInvalid ? "text-red-600" : "text-slate-500")}>
@@ -842,7 +842,7 @@ function TextInput({
         {label}
       </span>
       <input
-        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 text-xs text-slate-800 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
         disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         value={value}
@@ -868,7 +868,7 @@ function NumberInput({
         {label}
       </span>
       <input
-        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 font-mono text-xs text-slate-800 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+        className="h-8 w-full rounded-md border border-slate-300 bg-white px-2 font-mono text-xs text-slate-800 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
         disabled={disabled}
         min={0}
         onChange={(event) => {

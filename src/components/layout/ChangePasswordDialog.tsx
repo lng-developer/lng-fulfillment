@@ -118,7 +118,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
             value={confirmPassword}
           />
           <button
-            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800"
+            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#008060] hover:text-[#004c3f]"
             disabled={isPending}
             onClick={() => setShowPasswords((value) => !value)}
             type="button"
@@ -152,7 +152,7 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
             Hủy
           </button>
           <button
-            className="inline-flex h-9 items-center justify-center rounded-md border border-indigo-600 bg-indigo-600 px-4 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-9 items-center justify-center rounded-md border border-[#008060] bg-[#008060] px-4 text-xs font-medium text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-50"
             disabled={isPending}
             type="submit"
           >
@@ -186,7 +186,7 @@ function PasswordField({
       <span>{label}</span>
       <input
         autoComplete={autoComplete}
-        className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060] disabled:cursor-not-allowed disabled:opacity-50"
         disabled={disabled}
         id={id}
         onChange={(event) => onChange(event.target.value)}

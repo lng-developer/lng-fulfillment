@@ -24,11 +24,11 @@ export function DashboardShell({
       }}
       initialUser={user}
     >
-      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-primary)]">
+      <div className="min-h-screen bg-[#f1f2f4] text-[#202223]">
         <Topbar />
-        <div className="flex min-h-[calc(100vh-52px)]">
+        <div className="flex min-h-[calc(100vh-56px)]">
           <Sidebar />
-          <main className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
+          <main className="min-w-0 flex-1 px-4 py-5 md:px-7 md:py-6">
             {children}
           </main>
         </div>

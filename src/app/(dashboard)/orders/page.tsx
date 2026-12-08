@@ -2,23 +2,20 @@ import type { Metadata } from "next";
 import { OrdersTable } from "@/components/orders/OrdersTable";
 
 export const metadata: Metadata = {
-  title: "Orders | Fulfillment Platform",
+  title: "Đơn hàng | Fulfillment Platform",
 };
 
 export default function OrdersPage() {
   return (
-    <div className="grid gap-5">
-      <header className="flex flex-col gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
-          Operations
-        </p>
+    <div className="mx-auto grid max-w-[1440px] gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-normal text-[var(--text-primary)]">
-            Orders
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
+            Vận hành
+          </p>
+          <h1 className="mt-0.5 text-xl font-bold tracking-tight text-[#202223]">
+            Đơn hàng
           </h1>
-          {/* <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Review received orders and create draft shipments.
-          </p> */}
         </div>
       </header>
 

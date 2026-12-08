@@ -110,7 +110,7 @@ export function ConfirmationModal({
             <label className="flex items-start gap-2.5 text-xs text-slate-600">
               <input
                 checked={checked}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                 onChange={(event) => setChecked(event.target.checked)}
                 type="checkbox"
               />
@@ -121,11 +121,11 @@ export function ConfirmationModal({
           {requireTypedConfirmation ? (
             <label className="grid gap-1.5 text-xs font-medium text-slate-700">
               Nhập chữ{" "}
-              <span className="font-mono text-xs text-indigo-700 font-semibold">
+              <span className="font-mono text-xs text-[#004c3f] font-semibold">
                 {requireTypedConfirmation}
               </span>
               <input
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 font-mono text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 font-mono text-xs text-slate-900 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
                 onChange={(event) => setTypedValue(event.target.value)}
                 value={typedValue}
               />
@@ -149,7 +149,7 @@ export function ConfirmationModal({
               "inline-flex h-9 items-center gap-2 rounded-md border px-4 text-xs font-medium text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50",
               variant === "danger" || variant === "live"
                 ? "border-rose-600 bg-rose-600 hover:bg-rose-700"
-                : "border-indigo-600 bg-indigo-600 hover:bg-indigo-700",
+                : "border-[#008060] bg-[#008060] hover:bg-[#006e52]",
             )}
             disabled={!canConfirm}
             onClick={confirm}

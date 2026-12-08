@@ -199,11 +199,11 @@ export function ShippingCostsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
+      <div className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#e1e3e5] bg-white p-3.5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
         <div className="relative min-w-[240px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
             onChange={(event) => setSearchInput(event.target.value)}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
@@ -221,7 +221,7 @@ export function ShippingCostsPage() {
           />
         </div>
         <select
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
           onChange={(event) => {
             setStatus(event.target.value);
             setPage(1);
@@ -246,7 +246,7 @@ export function ShippingCostsPage() {
         </button>
         {canFetch ? (
           <button
-            className="ml-auto inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
+            className="ml-auto inline-flex h-9 items-center gap-2 rounded-md bg-[#008060] px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
             disabled={selectedIds.size === 0}
             onClick={() => {
               void handleFetchSelected();
@@ -270,16 +270,16 @@ export function ShippingCostsPage() {
           icon={<ReceiptText className="h-6 w-6" aria-hidden />}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
-            <table className="min-w-[1180px] w-full text-left text-xs divide-y divide-slate-100">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-[1180px] w-full text-left text-xs divide-y divide-[#f1f2f4]">
+              <thead className="border-b border-[#e1e3e5] bg-[#f6f6f7] text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
                 <tr>
                   <th className="w-8 px-3 py-2.5">
                     <input
                       aria-label="Select all visible shipment costs"
                       checked={allCurrentPageSelected}
-                      className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                      className="cursor-pointer rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                       onChange={toggleSelectAllCurrentPage}
                       type="checkbox"
                     />
@@ -303,13 +303,13 @@ export function ShippingCostsPage() {
                       <input
                         aria-label={`Select ${item.orderNumber ?? item.externalOrderId}`}
                         checked={selectedIds.has(item.shipmentId)}
-                        className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                        className="cursor-pointer rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                         onChange={() => toggleSelected(item.shipmentId)}
                         type="checkbox"
                       />
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-indigo-600">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[#008060]">
                         {item.orderNumber ?? item.externalOrderId}
                         <CopyButton value={item.orderNumber ?? item.externalOrderId} label="Sao chép mã đơn" />
                       </div>
@@ -472,7 +472,7 @@ function ActualFeeCell({ item }: { item: ShipmentCostListItem }) {
       <button
         aria-expanded={isOpen}
         aria-label="Show actual fee details"
-        className="inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition-colors"
+        className="inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#008060] transition-colors"
         onClick={() => {
           if (isOpen) {
             setIsOpen(false);

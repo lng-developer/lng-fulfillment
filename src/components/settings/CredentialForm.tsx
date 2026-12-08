@@ -307,7 +307,7 @@ export function CredentialForm({
             <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
               Môi trường Viettel Post (Gateway Environment) *
               <select
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                 onChange={(e) => {
                   if (e.target.value === "staging") {
                     setVpValues((cur) => ({
@@ -342,7 +342,7 @@ export function CredentialForm({
                 autoComplete="off"
                 data-1p-ignore="true"
                 data-lpignore="true"
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
                 onChange={(event) =>
                   setVpValues((current) => ({
                     ...current,
@@ -362,7 +362,7 @@ export function CredentialForm({
                   autoComplete="new-password"
                   data-1p-ignore="true"
                   data-lpignore="true"
-                  className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+                  className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
                   onChange={(event) =>
                     setVpValues((current) => ({
                       ...current,
@@ -395,7 +395,7 @@ export function CredentialForm({
                 Line Ship ID (Gói tuyến vận chuyển Viettel Post)
               </label>
               <select
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 font-mono"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] font-mono"
                 onChange={(event) =>
                   setVpValues((current) => ({
                     ...current,
@@ -436,7 +436,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Họ người gửi
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -450,7 +450,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Tên người gửi
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -467,7 +467,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Tên công ty
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -481,7 +481,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Email
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -498,7 +498,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Số điện thoại người gửi
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -512,7 +512,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Mã Zip Code
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -528,7 +528,7 @@ export function CredentialForm({
               <label className="mt-3 grid gap-1.5 text-xs font-semibold text-slate-700">
                 Địa chỉ kho gửi (Street 1)
                 <input
-                  className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                  className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                   onChange={(e) =>
                     setVpValues((cur) => ({
                       ...cur,
@@ -544,7 +544,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Phường / Xã (Ward)
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -558,7 +558,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Quận / Huyện (District)
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -575,7 +575,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Thành phố
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -589,7 +589,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Tỉnh / Bang
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -603,7 +603,7 @@ export function CredentialForm({
                 <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
                   Quốc gia
                   <input
-                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                    className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) =>
                       setVpValues((cur) => ({
                         ...cur,
@@ -621,7 +621,7 @@ export function CredentialForm({
               <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-900 cursor-pointer">
                 <input
                   checked={vpValues.liveEnabled}
-                  className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                  className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                   onChange={(event) =>
                     setVpValues((current) => ({
                       ...current,
@@ -699,7 +699,7 @@ export function CredentialForm({
                 <div className="flex items-center justify-between gap-2">
                   <span>Service code *</span>
                   <button
-                    className="rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 hover:bg-indigo-100 disabled:opacity-50"
+                    className="rounded border border-[#aee9d1] bg-[#e3f1df] px-2 py-0.5 text-[11px] font-medium text-[#004c3f] hover:bg-[#aee9d1] disabled:opacity-50"
                     disabled={isLoadingGkeServices}
                     onClick={loadGkeServices}
                     type="button"
@@ -710,7 +710,7 @@ export function CredentialForm({
                 {gkeServices.length > 0 && (
                   <select
                     aria-label="Chọn Service code từ GKE"
-                    className="h-9 rounded-md border border-indigo-300 bg-white px-2.5 text-xs font-normal text-slate-900"
+                    className="h-9 rounded-md border border-[#8cdbb9] bg-white px-2.5 text-xs font-normal text-slate-900"
                     value={gkeServices.some((s) => s.serviceCode === gkeValues.serviceCode) ? gkeValues.serviceCode : ""}
                     onChange={(e) => {
                       if (e.target.value) setGkeValues((v) => ({ ...v, serviceCode: e.target.value }));
@@ -770,7 +770,7 @@ export function CredentialForm({
                 </div>
               </details>
             )}
-            <a className="w-fit text-xs font-medium text-indigo-700 underline underline-offset-2 hover:text-indigo-900" href="https://www.gkelogistics.com/contact" rel="noreferrer" target="_blank">
+            <a className="w-fit text-xs font-medium text-[#004c3f] underline underline-offset-2 hover:text-[#004c3f]" href="https://www.gkelogistics.com/contact" rel="noreferrer" target="_blank">
               Liên hệ GKE để xin Service Code và Shipper Address Number
             </a>
             <label className="flex items-center gap-2.5 border-t border-slate-200 pt-4 text-xs font-semibold text-slate-900">
@@ -786,7 +786,7 @@ export function CredentialForm({
             Customer No *
             <input
               autoComplete="off"
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
@@ -803,7 +803,7 @@ export function CredentialForm({
             <span className="flex">
               <input
                 autoComplete="off"
-                className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+                className="h-9 min-w-0 flex-1 rounded-l-md border border-r-0 border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
                 onChange={(event) =>
                   setValues((current) => ({
                     ...current,
@@ -834,7 +834,7 @@ export function CredentialForm({
             Base URL
             <input
               autoComplete="off"
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
@@ -849,7 +849,7 @@ export function CredentialForm({
             <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
               Ngôn ngữ
               <select
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                 onChange={(event) =>
                   setValues((current) => ({
                     ...current,
@@ -866,7 +866,7 @@ export function CredentialForm({
             <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
               Đơn vị kích thước
               <select
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-700 focus:border-[#008060] focus:ring-1 focus:ring-[#008060]"
                 onChange={(event) =>
                   setValues((current) => ({
                     ...current,
@@ -885,7 +885,7 @@ export function CredentialForm({
             Mã phương thức vận chuyển (Shipping Method)
             <input
               autoComplete="off"
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
@@ -900,7 +900,7 @@ export function CredentialForm({
             Mã nguồn (Source Code)
             <input
               autoComplete="off"
-              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
+              className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 focus:border-[#008060] focus:ring-1 focus:ring-[#008060] transition-colors"
               onChange={(event) =>
                 setValues((current) => ({
                   ...current,
@@ -915,7 +915,7 @@ export function CredentialForm({
             <label className="flex items-center gap-2.5 text-xs font-semibold text-slate-900 cursor-pointer">
               <input
                 checked={values.liveEnabled}
-                className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                 onChange={(event) =>
                   setValues((current) => ({
                     ...current,
@@ -954,7 +954,7 @@ export function CredentialForm({
             Hủy
           </button>
           <button
-            className="h-9 rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
+            className="h-9 rounded-md bg-[#008060] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-50 transition-colors"
             disabled={isPending}
             type="submit"
           >

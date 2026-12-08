@@ -52,7 +52,7 @@ export function LoginForm({ sessionExpired = false }: { sessionExpired?: boolean
     <form
       aria-describedby={error ? errorId : undefined}
       autoComplete="on"
-      className="space-y-4 rounded-xl border border-slate-200 bg-white p-6 sm:p-7 shadow-lg"
+      className="space-y-4 rounded-xl border border-[#e1e3e5] bg-white p-6 sm:p-7 shadow-[0_4px_12px_rgba(0,0,0,0.06)]"
       noValidate
       onSubmit={handleSubmit}
     >
@@ -62,7 +62,7 @@ export function LoginForm({ sessionExpired = false }: { sessionExpired?: boolean
         </label>
         <input
           autoComplete="email"
-          className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-50 transition-colors"
+          className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060] disabled:cursor-not-allowed disabled:bg-slate-50 transition-colors"
           disabled={isPending}
           id={emailId}
           inputMode="email"
@@ -82,7 +82,7 @@ export function LoginForm({ sessionExpired = false }: { sessionExpired?: boolean
         <div className="relative">
           <input
             autoComplete="current-password"
-            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600 disabled:cursor-not-allowed disabled:bg-slate-50 transition-colors"
+            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 pr-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060] disabled:cursor-not-allowed disabled:bg-slate-50 transition-colors"
             disabled={isPending}
             id={passwordId}
             name="password"
@@ -121,7 +121,7 @@ export function LoginForm({ sessionExpired = false }: { sessionExpired?: boolean
       ) : null}
 
       <button
-        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-300 transition-colors pt-0.5"
+        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md bg-[#008060] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:bg-slate-300 transition-colors pt-0.5"
         disabled={isPending}
         type="submit"
       >

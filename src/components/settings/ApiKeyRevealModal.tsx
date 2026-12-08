@@ -79,7 +79,7 @@ export function ApiKeyRevealModal({
 
         <div className="border-t border-slate-200 bg-slate-50/70 px-6 py-3.5">
           <button
-            className="h-9 w-full rounded-md bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            className="h-9 w-full rounded-md bg-[#008060] px-4 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] transition-colors"
             onClick={onClose}
             type="button"
           >

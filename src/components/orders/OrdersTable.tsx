@@ -1,7 +1,5 @@
 "use client";
 
-import { FULFILLMENT_SEARCH_PLACEHOLDER } from "@/shared/fulfillment-search";
-
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ShipmentDetailPanel } from "@/components/shipments/ShipmentDetailPanel";
@@ -9,6 +7,11 @@ import { syncTracking as syncShipmentTracking } from "@/lib/api/shipments";
 import { useVpShipping, VpShippingProgress } from "./VpShippingProgress";
 import { VpBatchShipModal } from "./VpBatchShipModal";
 import { PrintLabelModal } from "./PrintLabelModal";
+import { OrdersFilterBar } from "./OrdersFilterBar";
+import {
+  resolveCarrierRowActions,
+  type CarrierActionKind,
+} from "./adapters/carrierActionAdapter";
 import {
   CheckCircle2,
   ChevronDown,
@@ -17,12 +20,8 @@ import {
   MoreHorizontal,
   Package,
   Printer,
-  QrCode,
-  RotateCcw,
   Eye,
-  Search,
   Truck,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { CopyButton } from "@/components/ui/CopyButton";
@@ -53,27 +52,9 @@ import type {
 import { BatchShipModal, type BatchShipSubmitInput } from "./BatchShipModal";
 import { CancelYunModal } from "./CancelYunModal";
 import { CancelOrderModal } from "./CancelOrderModal";
-import { DateFilterPopover } from "./DateFilterPopover";
 import { OrderExpandPanel } from "./OrderExpandPanel";
 import { ResetOrderModal } from "./ResetOrderModal";
 import { ShipOrderModal, type ShipOrderSubmitInput } from "./ShipOrderModal";
-
-const STATUS_TABS = [
-  { label: "Tất cả", value: "" },
-  { label: "Chờ sản xuất / QC", value: "RECEIVED" },
-  { label: "Sẵn sàng ship (Đã QC)", value: "READY_TO_SHIP" },
-  { label: "Đang giao", value: "IN_PROCESSING" },
-  { label: "Đã xuất kho", value: "SHIPPED" },
-  { label: "Đã hủy", value: "CANCELLED" },
-] as const;
-
-const SOURCE_CHANNELS = [
-  { label: "Tất cả kênh", value: "" },
-  { label: "Amazon", value: "AMAZON" },
-  { label: "Etsy", value: "ETSY" },
-  { label: "Manual", value: "MANUAL" },
-  { label: "Khác", value: "UNKNOWN" },
-] as const;
 
 type OrderMutationShipment = {
   id?: string;
@@ -95,12 +76,6 @@ type OrderMutationResult = {
 };
 
 type PendingOrderAction = "ship" | "cancel" | "sync" | "reset" | "qc";
-
-function hasGkeShipment(order: OrderListItem) {
-  return Boolean(order.latestShipmentId && order.latestShipmentStatus &&
-    order.latestCarrierCode === "GKE_LOGISTICS" && order.latestShipmentStatus !== "CANCELLED" &&
-    (order.latestTrackingNumber || !["DRAFT", "FAILED_CREATE"].includes(order.latestShipmentStatus)));
-}
 
 export function OrdersTable({ role: roleProp }: { role?: Role }) {
   const { membership } = useAuth();
@@ -643,198 +618,83 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
   return (
     <div className="space-y-4">
       <VpShippingProgress flow={vpFlow} />
-      {/* Quick Status Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200">
-        <div className="flex gap-6">
-          {STATUS_TABS.map((tab) => {
-            const active = status === tab.value;
-            return (
-              <button
-                className={cn(
-                  "relative py-3 text-xs font-medium transition-colors hover:text-slate-900",
-                  active
-                    ? "font-semibold text-indigo-600 border-b-2 border-indigo-600 -mb-px"
-                    : "text-slate-500",
-                )}
-                key={tab.value}
-                onClick={() => {
-                  setStatus(tab.value);
-                  setPendingVp(false);
-                  setSelectedIds(new Set());
-                  setPage(1);
-                }}
-                type="button"
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      <OrdersFilterBar
+        barcodeInput={barcodeInput}
+        barcodeInputRef={barcodeInputRef}
+        canQc={can.qcOrder(role)}
+        fromDate={fromDate}
+        hasShipmentError={hasShipmentError}
+        isExporting={isExporting}
+        isScanning={isScanning}
+        onBarcodeInputChange={setBarcodeInput}
+        onBarcodeSubmit={handleBarcodeScan}
+        onDateChange={(from, to) => {
+          setFromDate(from);
+          setToDate(to);
+          setPage(1);
+        }}
+        onExport={() => void handleExport(selectedIds.size > 0)}
+        onHasShipmentErrorChange={(checked) => {
+          setHasShipmentError(checked);
+          setPage(1);
+          setSelectedIds(new Set());
+        }}
+        onPendingVpChange={(checked) => {
+          setPendingVp(checked);
+          setStatus("");
+          setPage(1);
+          setSelectedIds(new Set());
+        }}
+        onRefresh={refreshOrders}
+        onResetFilters={() => {
+          setSearchInput("");
+          setSearch("");
+          setStatus("");
+          setPendingVp(false);
+          setHasShipmentError(false);
+          setSourceChannel("");
+          setFromDate("");
+          setToDate("");
+          setPage(1);
+          setSelectedIds(new Set());
+        }}
+        onSearchInputChange={setSearchInput}
+        onSortOrderChange={(value) => {
+          setSortOrder(value);
+          setPage(1);
+          setSelectedIds(new Set());
+        }}
+        onSourceChannelChange={(value) => {
+          setSourceChannel(value);
+          setPage(1);
+        }}
+        onStatusChange={(value) => {
+          setStatus(value);
+          setPendingVp(false);
+          setSelectedIds(new Set());
+          setPage(1);
+        }}
+        pendingVp={pendingVp}
+        searchInput={searchInput}
+        selectedCount={selectedIds.size}
+        sortOrder={sortOrder}
+        sourceChannel={sourceChannel}
+        status={status}
+        toDate={toDate}
+      />
 
-        <div className="flex items-center gap-2">
-          <Button
-            disabled={isExporting}
-            isLoading={isExporting}
-            leftIcon={<Download className="h-3.5 w-3.5" />}
-            onClick={() => void handleExport(selectedIds.size > 0)}
-            size="sm"
-            variant="secondary"
-          >
-            {selectedIds.size > 0
-              ? `Xuất đơn đã chọn (${selectedIds.size})`
-              : "Xuất Excel"}
-          </Button>
-
-          <Button
-            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            onClick={refreshOrders}
-            size="sm"
-            variant="secondary"
-          >
-            Làm mới
-          </Button>
-        </div>
-      </div>
-
-      {/* Quick QC Barcode Scan Bar */}
-      {can.qcOrder(role) && (
-        <form
-          className="flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/60 p-2.5 shadow-sm"
-          onSubmit={handleBarcodeScan}
-        >
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-800 shrink-0">
-            <QrCode className="h-4 w-4 text-emerald-600" />
-            <span>Quét mã QC / Xong sản xuất:</span>
-          </div>
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <input
-              ref={barcodeInputRef}
-              className="h-8 w-full rounded border border-emerald-300 bg-white px-2.5 font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:border-emerald-500 focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              disabled={isScanning}
-              onChange={(e) => setBarcodeInput(e.target.value)}
-              placeholder="Quét mã vạch hoặc nhập mã đơn (#...)..."
-              value={barcodeInput}
-            />
-          </div>
-          <Button
-            className="h-8 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
-            disabled={!barcodeInput.trim() || isScanning}
-            isLoading={isScanning}
-            leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-            size="sm"
-            type="submit"
-          >
-            QC Pass
-          </Button>
-          <span className="hidden text-[11px] text-emerald-700 md:inline">
-            (Bắn mã sản phẩm xưởng hoàn thành để mở khóa tạo vận đơn)
-          </span>
-        </form>
-      )}
-
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-8 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
-            value={searchInput}
-          />
-          {searchInput && (
-            <button
-              className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600"
-              onClick={() => setSearchInput("")}
-              type="button"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <label className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={pendingVp}
-              onChange={(event) => {
-                setPendingVp(event.target.checked);
-                setStatus("");
-                setPage(1);
-                setSelectedIds(new Set());
-              }}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            Chờ gửi VP
-          </label>
-          <label className="flex h-9 items-center gap-2 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={hasShipmentError}
-              onChange={(event) => {
-                setHasShipmentError(event.target.checked);
-                setPage(1);
-                setSelectedIds(new Set());
-              }}
-              className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-            />
-            Có lỗi vận đơn
-          </label>
-          <select
-            aria-label="Sắp xếp theo thời gian nhận đơn"
-            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            value={sortOrder}
-            onChange={(event) => {
-              setSortOrder(event.target.value as "asc" | "desc");
-              setPage(1);
-              setSelectedIds(new Set());
-            }}
-          >
-            <option value="desc">Mới nhất trước (DESC)</option>
-            <option value="asc">Cũ nhất trước (ASC)</option>
-          </select>
-          {/* Modern Date Filter Popover */}
-          <DateFilterPopover
-            fromDate={fromDate}
-            onChange={(from, to) => {
-              setFromDate(from);
-              setToDate(to);
-              setPage(1);
-            }}
-            toDate={toDate}
-          />
-
-          <select
-            className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-            onChange={(e) => {
-              setSourceChannel(e.target.value);
-              setPage(1);
-            }}
-            value={sourceChannel}
-          >
-            {SOURCE_CHANNELS.map((ch) => (
-              <option key={ch.value} value={ch.value}>
-                {ch.label}
-              </option>
-            ))}
-          </select>
-
-        </div>
-      </div>
-
-      {/* Batch Floating / Active selection banner */}
+      {/* Batch Floating / Active selection banner (Polaris Dark Bar) */}
       {selectedIds.size > 0 && (
-        <div role="region" aria-label="Thao tác đơn đã chọn" className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50/80 px-4 py-2.5 text-xs text-indigo-900 shadow-sm animate-in fade-in duration-200">
+        <div role="region" aria-label="Thao tác đơn đã chọn" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#202223] bg-[#202223] px-4 py-3 text-xs text-white shadow-lg animate-in fade-in duration-200">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold">Đã chọn {selectedIds.size}/10 đơn · Tối đa 10 đơn/lượt</span>
             {qcEligibleOrders.length > 0 && (
-              <span className="rounded bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+              <span className="rounded-full bg-[#ffea8a] px-2.5 py-0.5 text-[11px] font-semibold text-[#594300]">
                 {qcEligibleOrders.length} chờ QC
               </span>
             )}
             {shipEligibleOrders.length > 0 && (
-              <span className="rounded bg-blue-100 px-2 py-0.5 text-[11px] font-medium text-blue-800">
+              <span className="rounded-full bg-[#aee9d1] px-2.5 py-0.5 text-[11px] font-semibold text-[#004c3f]">
                 {shipEligibleOrders.length} sẵn sàng ship
               </span>
             )}
@@ -877,7 +737,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
             >
               Xuất ({selectedIds.size})
             </Button>
-            <Button onClick={clearSelection} size="sm" variant="ghost">
+            <Button className="text-white hover:bg-white/10 hover:text-white" onClick={clearSelection} size="sm" variant="ghost">
               Bỏ chọn
             </Button>
           </div>
@@ -896,7 +756,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
           icon={<Package className="h-6 w-6" />}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-slate-200 text-left">
               <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
@@ -909,7 +769,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                       }
                       aria-label="Chọn tối đa 10 đơn trên trang"
                       title="Chọn tối đa 10 đơn trên trang này"
-                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                      className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                       onChange={(e) => {
                         if (e.target.checked) selectAll();
                         else clearSelection();
@@ -955,23 +815,39 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                     null;
                   const latestShipmentId = order.latestShipmentId ??
                     (typeof firstShipment?.id === "string" ? firstShipment.id : null);
-                  const hasVpShipment = Boolean(latestShipmentId) &&
-                    order.latestCarrierCode === "VIETTEL_POST" &&
-                    Boolean(order.latestShipmentStatus) &&
-                    !["DRAFT", "FAILED_CREATE", "CANCELLED"].includes(order.latestShipmentStatus ?? "");
-                  const isShipped =
-                    order.status === "SHIPPED" ||
-                    (order.latestShipmentStatus !== "CANCELLED" && Boolean(labelUrl)) ||
-                    (order.status === "IN_PROCESSING" && Boolean(tracking));
                   const pendingAction = pendingOrderActions[order.id] ?? (vpFlow.running && vpFlow.jobs.some(j => j.orderId === order.id && ["queued","sending"].includes(j.state)) ? "ship" : null);
                   const isMenuOpen = activeMenuOrderId === order.id;
+                  const rowResolution = resolveCarrierRowActions(order, {
+                    canShip: can.shipOrder(role),
+                    canQc: can.qcOrder(role),
+                    isBusy: Boolean(pendingAction),
+                    vpRunning: vpFlow.running,
+                    hasLabel: Boolean(labelUrl),
+                    hasTracking: Boolean(tracking),
+                    latestShipmentId,
+                  });
+                  const actionIconMap: Record<CarrierActionKind, typeof Eye> = {
+                    view_shipment: Eye,
+                    print_label: Printer,
+                    qc_pass: CheckCircle2,
+                    ship: Truck,
+                  };
+                  const runCarrierAction = (kind: CarrierActionKind) => {
+                    if (kind === "view_shipment") setViewShipmentId(latestShipmentId);
+                    else if (kind === "print_label") setPrintOrderId(order.id);
+                    else if (kind === "qc_pass") void handleQcPass([order.id]);
+                    else if (kind === "ship") {
+                      if (!detailCacheRef.current[order.id]) void ensureDetail(order.id);
+                      setShipTarget(order);
+                    }
+                  };
 
                   return (
                     <Fragment key={order.id}>
                       <tr
                         className={cn(
-                          "transition-colors hover:bg-slate-50/80",
-                          isSelected ? "bg-indigo-50/30" : "",
+                          "transition-colors hover:bg-[#f6f6f7]",
+                          isSelected ? "bg-[#e3f1df]/40" : "",
                         )}
                       >
                         <td className="w-10 px-3.5 py-2.5">
@@ -980,7 +856,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                             disabled={!isSelected && selectedIds.size >= 10}
                             aria-label={`Chọn đơn ${order.orderNumber ?? order.externalOrderId}`}
                             title={!isSelected && selectedIds.size >= 10 ? "Đã chọn đủ 10 đơn. Bỏ chọn một đơn để chọn đơn khác." : undefined}
-                            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                            className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
                             onChange={() => toggleSelect(order.id)}
                             type="checkbox"
                           />
@@ -1075,80 +951,40 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                         {/* Actions */}
                         <td className="px-3.5 py-2.5 text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            {/* Primary Button */}
+                            {/* Carrier Action Adapter */}
                             {pendingAction ? (
-                              <span className="inline-flex items-center gap-1 text-xs text-indigo-600 font-medium">
+                              <span className="inline-flex items-center gap-1 text-xs text-[#008060] font-medium">
                                 <Loader2 className="h-3 w-3 animate-spin" />
                                 Đang xử lý...
                               </span>
-                            ) : hasGkeShipment(order) ? (
-                              <Button size="sm" variant="secondary" leftIcon={<Eye className="h-3.5 w-3.5" />}
-                                onClick={() => setViewShipmentId(latestShipmentId)}>
-                                Xem vận đơn
-                              </Button>
-                            ) : hasVpShipment ? (
-                              <>
-                                <Button size="sm" variant="secondary" leftIcon={<Eye className="h-3.5 w-3.5" />}
-                                  onClick={() => setViewShipmentId(latestShipmentId)}>
-                                  Xem vận đơn
-                                </Button>
-                                {labelUrl && (
-                                  <Button size="sm" variant="secondary" leftIcon={<Printer className="h-3.5 w-3.5" />}
-                                    onClick={() => setPrintOrderId(order.id)}>
-                                    In nhãn
+                            ) : rowResolution.type === "actions" ? (
+                              rowResolution.actions.map((action) => {
+                                const Icon = actionIconMap[action.kind];
+                                return (
+                                  <Button
+                                    disabled={action.disabled}
+                                    key={action.key}
+                                    leftIcon={<Icon className="h-3.5 w-3.5" />}
+                                    onClick={() => runCarrierAction(action.kind)}
+                                    size="sm"
+                                    variant={action.variant}
+                                  >
+                                    {action.label}
                                   </Button>
+                                );
+                              })
+                            ) : (
+                              <span
+                                className={cn(
+                                  "inline-flex h-8 items-center rounded-lg border px-2.5 text-xs font-medium",
+                                  rowResolution.tone === "warn"
+                                    ? "border-[#f5d565] bg-[#ffea8a] text-[#594300]"
+                                    : "border-[#e1e3e5] bg-[#f6f6f7] text-[#6d7175]",
                                 )}
-                              </>
-                            ) : isShipped ? (
-                              (labelUrl || (order.latestCarrierCode === "VIETTEL_POST" && order.latestShipmentStatus !== "CANCELLED")) ? (
-                                <button
-                                  className="inline-flex h-8 items-center gap-1.5 rounded-md border border-emerald-600 bg-emerald-600 px-3 text-xs font-medium text-white shadow-sm hover:bg-emerald-700 transition-colors"
-                                  type="button"
-                                  onClick={() => setPrintOrderId(order.id)}
-                                >
-                                  <Printer className="h-3.5 w-3.5" />
-                                  In nhãn
-                                </button>
-                              ) : (
-                                <span className="inline-flex h-8 items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 text-xs font-medium text-slate-500">
-                                  {tracking ? "Chờ nhãn in" : "Đã ship"}
-                                </span>
-                              )
-                            ) : order.status === "RECEIVED" ? (
-                              can.qcOrder(role) ? (
-                                <Button
-                                  className="h-8 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
-                                  disabled={pendingAction === "qc"}
-                                  isLoading={pendingAction === "qc"}
-                                  leftIcon={<CheckCircle2 className="h-3.5 w-3.5" />}
-                                  onClick={() => void handleQcPass([order.id])}
-                                  size="sm"
-                                >
-                                  QC Pass
-                                </Button>
-                              ) : (
-                                <span className="text-xs font-medium text-amber-600">Chờ QC</span>
-                              )
-                            ) : order.status === "IN_PROCESSING" ? (
-                              <span className="inline-flex h-8 items-center rounded-md border border-amber-200 bg-amber-50 px-2.5 text-xs font-medium text-amber-800">
-                                {order.latestShipmentStatus === "EXCEPTION" ? "Cần đối soát" : order.latestCarrierCode === "VIETTEL_POST" ? "Chờ VP xác nhận" : "Đang xử lý vận đơn"}
-                              </span>
-                            ) : can.shipOrder(role) && ["READY_TO_SHIP", "FULFILLED"].includes(order.status) ? (
-                              <Button
-                                disabled={Boolean(pendingAction) || vpFlow.running}
-                                leftIcon={<Truck className="h-3.5 w-3.5" />}
-                                onClick={() => {
-                                  if (!detailCacheRef.current[order.id]) {
-                                    void ensureDetail(order.id);
-                                  }
-                                  setShipTarget(order);
-                                }}
-                                size="sm"
-                                variant="primary"
                               >
-                                Ship
-                              </Button>
-                            ) : null}
+                                {rowResolution.label}
+                              </span>
+                            )}
 
                             {/* Details expand toggle */}
                             <button
