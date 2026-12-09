@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 const ROLE_STYLES: Record<Role, string> = {
   OWNER: "bg-purple-50 text-purple-700 border-purple-200",
-  ADMIN: "bg-indigo-50 text-indigo-700 border-indigo-200",
+  ADMIN: "bg-[#e3f1df] text-[#004c3f] border-[#aee9d1]",
   OPERATOR: "bg-amber-50 text-amber-700 border-amber-200",
   VIEWER: "bg-slate-100 text-slate-700 border-slate-200",
 };

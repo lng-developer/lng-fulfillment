@@ -96,7 +96,7 @@ export function DateFilterPopover({
         className={cn(
           "inline-flex items-center gap-2 h-9 rounded-md border px-3 text-xs font-medium shadow-sm transition-colors cursor-pointer select-none",
           hasFilter
-            ? "border-indigo-300 bg-indigo-50/80 text-indigo-700 hover:bg-indigo-100/70"
+            ? "border-[#8cdbb9] bg-[#e3f1df]/80 text-[#004c3f] hover:bg-[#aee9d1]/70"
             : "border-slate-300 bg-white text-slate-700 hover:bg-slate-50",
         )}
         onClick={() => {
@@ -108,13 +108,13 @@ export function DateFilterPopover({
         <Calendar
           className={cn(
             "h-3.5 w-3.5 shrink-0",
-            hasFilter ? "text-indigo-600" : "text-slate-400",
+            hasFilter ? "text-[#008060]" : "text-slate-400",
           )}
         />
         <span>{triggerLabel}</span>
         {hasFilter ? (
           <button
-            className="rounded p-0.5 hover:bg-indigo-200/60 text-indigo-600 ml-0.5"
+            className="rounded p-0.5 hover:bg-[#aee9d1]/60 text-[#008060] ml-0.5"
             onClick={(e) => {
               e.stopPropagation();
               handleClear();
@@ -159,7 +159,7 @@ export function DateFilterPopover({
                     className={cn(
                       "rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors",
                       isActive
-                        ? "bg-indigo-600 text-white font-semibold"
+                        ? "bg-[#008060] text-white font-semibold"
                         : "bg-slate-50 text-slate-700 hover:bg-slate-100",
                     )}
                     key={p.label}
@@ -174,7 +174,7 @@ export function DateFilterPopover({
                 className={cn(
                   "rounded-lg px-2 py-1.5 text-center text-xs font-medium transition-colors",
                   !hasFilter
-                    ? "bg-indigo-600 text-white font-semibold"
+                    ? "bg-[#008060] text-white font-semibold"
                     : "bg-slate-50 text-slate-700 hover:bg-slate-100",
                 )}
                 onClick={handleClear}
@@ -194,7 +194,7 @@ export function DateFilterPopover({
                     Từ ngày
                   </label>
                   <input
-                    className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs text-slate-800 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) => setCustomFrom(e.target.value)}
                     type="date"
                     value={customFrom}
@@ -205,7 +205,7 @@ export function DateFilterPopover({
                     Đến ngày
                   </label>
                   <input
-                    className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs text-slate-800 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    className="h-8 w-full rounded-md border border-slate-300 px-2 text-xs text-slate-800 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
                     onChange={(e) => setCustomTo(e.target.value)}
                     type="date"
                     value={customTo}
@@ -222,7 +222,7 @@ export function DateFilterPopover({
                   Đóng
                 </button>
                 <button
-                  className="rounded-md bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                  className="rounded-md bg-[#008060] px-3 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] transition-colors"
                   onClick={handleApplyCustom}
                   type="button"
                 >

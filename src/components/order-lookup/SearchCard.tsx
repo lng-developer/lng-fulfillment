@@ -28,7 +28,7 @@ export function SearchCard({
           <input
             autoComplete="off"
             autoFocus
-            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 pr-9 font-mono text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-1 focus:ring-indigo-600"
+            className="h-10 w-full rounded-md border border-slate-300 bg-white px-3 pr-9 font-mono text-xs text-slate-900 transition-colors placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
             id="yun-lookup-code"
             onChange={(event) => onChange(event.target.value)}
             onKeyDown={(event) => {
@@ -55,7 +55,7 @@ export function SearchCard({
           ) : null}
         </div>
         <button
-          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-indigo-600 px-5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#008060] px-5 text-xs font-semibold text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
           disabled={!trimmed || isLoading}
           onClick={onSearch}
           type="button"

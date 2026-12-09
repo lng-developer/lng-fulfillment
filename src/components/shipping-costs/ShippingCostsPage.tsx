@@ -3,10 +3,11 @@
 import { FULFILLMENT_SEARCH_PLACEHOLDER } from "@/shared/fulfillment-search";
 
 import { CopyButton } from "@/components/ui/CopyButton";
-import { Info, Loader2, ReceiptText, RefreshCw, Search } from "lucide-react";
+import { Info, Loader2, ReceiptText, RefreshCw } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { FilterBar, FilterSelect, SearchInput } from "@/components/ui/FilterBar";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { getErrorMessage } from "@/lib/api/base";
 import {
@@ -185,10 +186,10 @@ export function ShippingCostsPage() {
     <div className="p-6 space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-xl font-bold tracking-tight text-[#202223]">
             Quản lý chi phí vận chuyển
           </h1>
-          <p className="mt-1 max-w-[620px] text-xs leading-5 text-slate-500">
+          <p className="mt-1 max-w-[620px] text-xs leading-5 text-[#6d7175]">
             Đối soát cước phí tạm tính và cước phí thực tế từ YunExpress sau khi đơn hàng được tính cước.
           </p>
         </div>
@@ -199,43 +200,51 @@ export function ShippingCostsPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2.5 rounded-lg border border-slate-200 bg-white p-3 shadow-sm">
-        <div className="relative min-w-[240px] flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-3 text-xs text-slate-900 outline-none placeholder:text-slate-400 focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600 transition-colors"
-            onChange={(event) => setSearchInput(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                setPage(1);
-                setSearch(searchInput.trim());
-              }
-              if (event.key === "Escape") {
-                setSearchInput("");
-                setSearch("");
-                setPage(1);
-              }
-            }}
-            placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
-            value={searchInput}
-          />
-        </div>
-        <select
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
-          onChange={(event) => {
-            setStatus(event.target.value);
+      <FilterBar
+        rightSlot={
+          canFetch ? (
+            <button
+              className="inline-flex h-9 items-center gap-2 rounded-lg bg-[#008060] px-3.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-40"
+              disabled={selectedIds.size === 0}
+              onClick={() => {
+                void handleFetchSelected();
+              }}
+              type="button"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden />
+              Lấy cước đã chọn ({selectedIds.size})
+            </button>
+          ) : undefined
+        }
+      >
+        <SearchInput
+          ariaLabel="Tìm kiếm chi phí vận chuyển"
+          onChange={setSearchInput}
+          onKeyDown={(event) => {
+            if (event.key === "Enter") {
+              setPage(1);
+              setSearch(searchInput.trim());
+            }
+            if (event.key === "Escape") {
+              setSearchInput("");
+              setSearch("");
+              setPage(1);
+            }
+          }}
+          placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
+          value={searchInput}
+        />
+        <FilterSelect
+          ariaLabel="Lọc theo trạng thái cước"
+          onChange={(value) => {
+            setStatus(value);
             setPage(1);
           }}
+          options={FEE_STATUSES}
           value={status}
-        >
-          {FEE_STATUSES.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
+        />
         <button
-          className="h-9 rounded-md border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 shadow-sm transition-colors"
+          className="h-9 rounded-lg border border-[#c9cccf] bg-white px-3.5 text-xs font-semibold text-[#4a4a4a] shadow-sm transition-colors hover:bg-[#f6f6f7]"
           onClick={() => {
             setPage(1);
             setSearch(searchInput.trim());
@@ -244,20 +253,7 @@ export function ShippingCostsPage() {
         >
           Lọc
         </button>
-        {canFetch ? (
-          <button
-            className="ml-auto inline-flex h-9 items-center gap-2 rounded-md bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 transition-colors"
-            disabled={selectedIds.size === 0}
-            onClick={() => {
-              void handleFetchSelected();
-            }}
-            type="button"
-          >
-            <RefreshCw className="h-3.5 w-3.5" />
-            Lấy cước đã chọn ({selectedIds.size})
-          </button>
-        ) : null}
-      </div>
+      </FilterBar>
 
       {isLoading ? (
         <LoadingSkeleton rows={8} />
@@ -270,16 +266,16 @@ export function ShippingCostsPage() {
           icon={<ReceiptText className="h-6 w-6" aria-hidden />}
         />
       ) : (
-        <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
-            <table className="min-w-[1180px] w-full text-left text-xs divide-y divide-slate-100">
-              <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-[1180px] w-full text-left text-xs divide-y divide-[#f1f2f4]">
+              <thead className="border-b border-[#e1e3e5] bg-[#f6f6f7] text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
                 <tr>
                   <th className="w-8 px-3 py-2.5">
                     <input
                       aria-label="Select all visible shipment costs"
                       checked={allCurrentPageSelected}
-                      className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                      className="cursor-pointer rounded border-[#c9cccf] text-[#008060] focus:ring-[#008060]"
                       onChange={toggleSelectAllCurrentPage}
                       type="checkbox"
                     />
@@ -293,27 +289,27 @@ export function ShippingCostsPage() {
                   <th className="px-3 py-2.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#f1f2f4]">
                 {items.map((item) => (
                   <tr
-                    className="hover:bg-slate-50/70 transition-colors"
+                    className="hover:bg-[#f6f6f7] transition-colors"
                     key={item.id}
                   >
                     <td className="px-3 py-2.5 text-center align-middle">
                       <input
                         aria-label={`Select ${item.orderNumber ?? item.externalOrderId}`}
                         checked={selectedIds.has(item.shipmentId)}
-                        className="cursor-pointer rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+                        className="cursor-pointer rounded border-[#c9cccf] text-[#008060] focus:ring-[#008060]"
                         onChange={() => toggleSelected(item.shipmentId)}
                         type="checkbox"
                       />
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-indigo-600">
+                      <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-[#008060]">
                         {item.orderNumber ?? item.externalOrderId}
                         <CopyButton value={item.orderNumber ?? item.externalOrderId} label="Sao chép mã đơn" />
                       </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1.5 text-[11px] text-[#8c9196]">
                         {item.externalOrderId}
                         {item.orderNumber && item.orderNumber !== item.externalOrderId && (
                           <CopyButton value={item.externalOrderId} label="Sao chép mã đơn sàn" />
@@ -321,33 +317,33 @@ export function ShippingCostsPage() {
                       </div>
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <span className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600">
+                      <span className="rounded-md border border-[#e1e3e5] bg-[#f1f2f4] px-2 py-0.5 font-mono text-[11px] text-[#4a4a4a]">
                         {item.sourceChannel ?? "UNKNOWN"}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <div className="font-mono text-xs text-slate-800">
+                      <div className="font-mono text-xs text-[#202223]">
                         {item.carrierShipmentId ?? "-"}
                       </div>
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-slate-400">
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#8c9196]">
                         {item.trackingNumber ?? "-"}
                         {item.trackingNumber && <CopyButton value={item.trackingNumber} label="Sao chép tracking" />}
                       </div>
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <div className="font-medium text-slate-800">{formatKg(item.actualWeightKg)} kg</div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="font-medium text-[#202223]">{formatKg(item.actualWeightKg)} kg</div>
+                      <div className="text-[11px] text-[#8c9196]">
                         {formatNumber(item.actualLengthCm)} × {formatNumber(item.actualWidthCm)} × {formatNumber(item.actualHeightCm)} cm
                       </div>
-                      <div className="text-[10px] text-slate-500">
+                      <div className="text-[10px] text-[#6d7175]">
                         Tính cước: {formatKg(item.chargeableWeightKg)} kg
                       </div>
                     </td>
                     <td className="px-3 py-2.5 align-middle">
-                      <div className="font-bold text-slate-900">
+                      <div className="font-bold text-[#202223]">
                         {formatMoney(item.estimatedFee, item.estimatedCurrency)}
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-[11px] text-[#8c9196]">
                         Bậc: {item.estimatedWeightKg ? `${formatKg(item.estimatedWeightKg)} kg` : "-"}
                       </div>
                     </td>
@@ -362,7 +358,7 @@ export function ShippingCostsPage() {
                     <td className="px-3 py-2.5 text-right align-middle">
                       {canFetch ? (
                         <button
-                          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 shadow-sm transition-colors disabled:opacity-50"
+                          className="inline-flex h-7 items-center gap-1.5 rounded-md border border-[#c9cccf] bg-white px-2.5 text-xs font-medium text-[#4a4a4a] hover:bg-[#f6f6f7] shadow-sm transition-colors disabled:opacity-50"
                           disabled={Boolean(pendingFetches[item.shipmentId])}
                           onClick={() => {
                             void handleFetchActualFee(item);
@@ -379,7 +375,7 @@ export function ShippingCostsPage() {
                             : "Lấy cước Yun"}
                         </button>
                       ) : (
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-[#8c9196]">
                           -
                         </span>
                       )}
@@ -389,14 +385,14 @@ export function ShippingCostsPage() {
               </tbody>
             </table>
           </div>
-          <div className="flex items-center justify-between border-t border-slate-200 px-4 py-3 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-t border-[#e1e3e5] px-4 py-3 text-xs text-[#6d7175]">
             <span>
               Trang {pagination.page} / {Math.max(1, pagination.totalPages)} ·{" "}
               {pagination.totalItems} bản ghi
             </span>
             <div className="flex gap-2">
               <button
-                className="h-8 rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50 shadow-sm disabled:opacity-40 transition-colors"
+                className="h-8 rounded-md border border-[#c9cccf] bg-white px-3 font-medium text-[#4a4a4a] hover:bg-[#f6f6f7] shadow-sm disabled:opacity-40 transition-colors"
                 disabled={page <= 1}
                 onClick={() => setPage((value) => Math.max(1, value - 1))}
                 type="button"
@@ -404,7 +400,7 @@ export function ShippingCostsPage() {
                 Trang trước
               </button>
               <button
-                className="h-8 rounded-md border border-slate-300 bg-white px-3 font-medium text-slate-700 hover:bg-slate-50 shadow-sm disabled:opacity-40 transition-colors"
+                className="h-8 rounded-md border border-[#c9cccf] bg-white px-3 font-medium text-[#4a4a4a] hover:bg-[#f6f6f7] shadow-sm disabled:opacity-40 transition-colors"
                 disabled={page >= pagination.totalPages}
                 onClick={() => setPage((value) => value + 1)}
                 type="button"
@@ -466,13 +462,13 @@ function ActualFeeCell({ item }: { item: ShipmentCostListItem }) {
 
   return (
     <div className="relative inline-flex max-w-full items-center gap-1.5">
-      <span className="font-bold tabular-nums text-slate-900">
+      <span className="font-bold tabular-nums text-[#202223]">
         {formatMoney(item.actualTotalFee, null)}
       </span>
       <button
         aria-expanded={isOpen}
         aria-label="Show actual fee details"
-        className="inline-flex h-5 w-5 items-center justify-center rounded border border-slate-200 bg-white text-slate-400 hover:border-slate-300 hover:text-slate-700 focus:outline-none focus:ring-1 focus:ring-indigo-600 transition-colors"
+        className="inline-flex h-5 w-5 items-center justify-center rounded border border-[#e1e3e5] bg-white text-[#8c9196] hover:border-[#c9cccf] hover:text-[#4a4a4a] focus:outline-none focus:ring-1 focus:ring-[#008060] transition-colors"
         onClick={() => {
           if (isOpen) {
             setIsOpen(false);
@@ -490,19 +486,19 @@ function ActualFeeCell({ item }: { item: ShipmentCostListItem }) {
       </button>
       {isOpen && detailPosition ? (
         <div
-          className="fixed z-[100] max-h-[280px] w-[300px] overflow-auto rounded-lg border border-slate-200 bg-white p-3.5 text-xs text-slate-600 shadow-xl"
+          className="fixed z-[100] max-h-[280px] w-[300px] overflow-auto rounded-lg border border-[#e1e3e5] bg-white p-3.5 text-xs text-[#4a4a4a] shadow-xl"
           style={{
             left: detailPosition.left,
             top: detailPosition.top,
           }}
         >
-          <div className="mb-2 flex items-center justify-between gap-3 border-b border-slate-100 pb-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+          <div className="mb-2 flex items-center justify-between gap-3 border-b border-[#f1f2f4] pb-2">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#8c9196]">
               Chi tiết cước YunExpress
             </span>
             <button
               aria-label="Close actual fee details"
-              className="rounded px-1.5 py-0.5 text-xs text-slate-400 hover:bg-slate-100 hover:text-slate-700 transition-colors"
+              className="rounded px-1.5 py-0.5 text-xs text-[#8c9196] hover:bg-[#f1f2f4] hover:text-[#4a4a4a] transition-colors"
               onClick={() => {
                 setIsOpen(false);
                 setDetailPosition(null);
@@ -539,7 +535,7 @@ function SummaryPill({
   variant?: "slate" | "amber" | "emerald" | "rose";
 }) {
   const colorMap = {
-    slate: "border-slate-200 bg-white text-slate-900",
+    slate: "border-[#e1e3e5] bg-white text-[#202223]",
     amber: "border-amber-200 bg-amber-50/60 text-amber-800",
     emerald: "border-emerald-200 bg-emerald-50/60 text-emerald-800",
     rose: "border-rose-200 bg-rose-50/60 text-rose-800",
@@ -547,7 +543,7 @@ function SummaryPill({
 
   return (
     <div className={`rounded-lg border px-3 py-1.5 text-center shadow-sm ${colorMap[variant]}`}>
-      <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">{label}</div>
+      <div className="text-[10px] font-medium text-[#8c9196] uppercase tracking-wider">{label}</div>
       <div className="text-sm font-bold">{value}</div>
     </div>
   );
@@ -564,8 +560,8 @@ function FeeLine({
 }) {
   return (
     <div className="flex min-w-0 justify-between gap-2 text-xs">
-      <span className="shrink-0 text-slate-400">{label}</span>
-      <span className="min-w-0 truncate text-right font-mono font-medium text-slate-800">
+      <span className="shrink-0 text-[#8c9196]">{label}</span>
+      <span className="min-w-0 truncate text-right font-mono font-medium text-[#202223]">
         {value}
         {value !== "-" && suffix ? ` ${suffix}` : ""}
       </span>

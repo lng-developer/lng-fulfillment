@@ -12,6 +12,7 @@ import { getErrorMessage } from "@/lib/api/base";
 import { lookupYunOrder } from "@/lib/api/order-lookup";
 import type { LookupState, YunLookupResponse } from "@/types/order-lookup";
 import { display } from "./format";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { LookupSummaryCard } from "./LookupSummaryCard";
 import { ContactCard } from "./ReceiverSenderCards";
 import { SearchCard } from "./SearchCard";
@@ -40,21 +41,18 @@ export default function OrderLookupPage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-[1100px] gap-4 p-6">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Tra cứu vận đơn
-          </h1>
-          <p className="mt-1 max-w-[560px] text-xs leading-5 text-slate-500">
-            Tra cứu trực tiếp dữ liệu vận đơn trên hệ thống YunExpress OMS theo thời gian thực.
-          </p>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-          <Radio className="h-3.5 w-3.5" aria-hidden />
-          OMS Direct Lookup
-        </span>
-      </div>
+    <div className="mx-auto grid max-w-[1200px] gap-5">
+      <PageHeader
+        actions={
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[#aee9d1] bg-[#e3f1df] px-3 py-1 text-xs font-semibold text-[#004c3f]">
+            <Radio className="h-3.5 w-3.5" aria-hidden />
+            OMS Direct Lookup
+          </span>
+        }
+        description="Tra cứu trực tiếp dữ liệu vận đơn trên hệ thống YunExpress OMS theo thời gian thực."
+        kicker="Vận hành"
+        title="Tra cứu vận đơn"
+      />
 
       <SearchCard
         isLoading={state.status === "loading"}

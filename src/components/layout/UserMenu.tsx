@@ -38,11 +38,11 @@ export function UserMenu() {
   return (
     <div className="relative">
       <button
-        className="inline-flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-left text-xs text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        className="inline-flex h-8 items-center gap-2 rounded-full border border-slate-200 bg-white px-2 py-1 text-left text-xs text-slate-700 shadow-sm transition-colors hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-[#008060]"
         onClick={() => setOpen((value) => !value)}
         type="button"
       >
-        <span className="grid h-6 w-6 place-items-center rounded-full bg-indigo-100 text-[10px] font-bold text-indigo-700">
+        <span className="grid h-6 w-6 place-items-center rounded-full bg-[#aee9d1] text-[10px] font-bold text-[#004c3f]">
           {initials}
         </span>
         <span className="hidden max-w-36 truncate text-xs font-medium text-slate-700 md:block">

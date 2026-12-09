@@ -53,7 +53,7 @@ export function YunOrderCard({ item }: { item?: YunOrderItem }) {
                   ) : (
                     <span
                       className={`truncate ${
-                        field.mono ? "font-mono font-medium text-indigo-600" : "text-slate-800"
+                        field.mono ? "font-mono font-medium text-[#008060]" : "text-slate-800"
                       }`}
                       title={display(field.value)}
                     >

@@ -53,15 +53,15 @@ export function DataTable<T>({
   );
 
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
       <div className="overflow-x-auto">
-        <table className="min-w-full table-fixed divide-y divide-slate-200">
-          <thead className="bg-slate-50">
+        <table className="min-w-full table-fixed divide-y divide-[#e1e3e5]">
+          <thead className="bg-[#f6f6f7]">
             <tr>
               {columns.map((column) => (
                 <th
                   className={cn(
-                    "border-b border-slate-200 px-3.5 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500",
+                    "border-b border-[#e1e3e5] px-4 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]",
                     column.className,
                   )}
                   key={column.key}
@@ -69,7 +69,7 @@ export function DataTable<T>({
                 >
                   {column.sortable ? (
                     <button
-                      className="inline-flex items-center gap-1 rounded hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                      className="inline-flex items-center gap-1 rounded hover:text-[#202223] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008060]"
                       onClick={() =>
                         onSortChange?.({
                           key: column.key,
@@ -83,7 +83,7 @@ export function DataTable<T>({
                       type="button"
                     >
                       <span>{column.header}</span>
-                      <span aria-hidden className="text-slate-400">
+                      <span aria-hidden className="text-[#8c9196]">
                         {sort?.key === column.key
                           ? sort.direction === "asc"
                             ? "↑"
@@ -98,14 +98,14 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 bg-white">
+          <tbody className="divide-y divide-[#f1f2f4] bg-white">
             {data.length ? (
               data.map((row, index) => (
                 <tr
                   className={cn(
-                    "h-10 text-[13px] text-slate-600 transition-colors",
+                    "h-11 text-[13px] text-[#4a4a4a] transition-colors",
                     onRowClick
-                      ? "cursor-pointer hover:bg-slate-50/80"
+                      ? "cursor-pointer hover:bg-[#f6f6f7]"
                       : undefined,
                   )}
                   key={getRowKey(row)}
@@ -122,7 +122,7 @@ export function DataTable<T>({
                   {columns.map((column) => (
                     <td
                       className={cn(
-                        "px-3.5 py-2 align-middle text-[13px]",
+                        "px-4 py-2.5 align-middle text-[13px]",
                         column.className,
                       )}
                       key={column.key}
@@ -134,7 +134,7 @@ export function DataTable<T>({
               ))
             ) : (
               <tr>
-                <td colSpan={columns.length} className="p-8 text-center text-sm text-slate-500">
+                <td colSpan={columns.length} className="p-8 text-center text-sm text-[#6d7175]">
                   {empty}
                 </td>
               </tr>
@@ -143,13 +143,13 @@ export function DataTable<T>({
         </table>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 border-t border-[#e1e3e5] bg-[#f6f6f7] px-4 py-2.5 text-xs text-[#6d7175] sm:flex-row sm:items-center sm:justify-between">
         <span>
-          Hiển thị <span className="font-medium text-slate-800">{start}</span>–<span className="font-medium text-slate-800">{end}</span> trong <span className="font-medium text-slate-800">{pagination.totalItems}</span> mục
+          Hiển thị <span className="font-semibold text-[#202223]">{start}</span>–<span className="font-semibold text-[#202223]">{end}</span> trong <span className="font-semibold text-[#202223]">{pagination.totalItems}</span> mục
         </span>
         <div className="flex items-center gap-2">
           <button
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#c9cccf] bg-white px-2.5 text-xs font-medium text-[#202223] shadow-sm hover:bg-[#f6f6f7] disabled:cursor-not-allowed disabled:opacity-40"
             disabled={pagination.page <= 1}
             onClick={() => onPageChange(Math.max(1, pagination.page - 1))}
             type="button"
@@ -157,12 +157,12 @@ export function DataTable<T>({
             <ChevronLeft className="h-3.5 w-3.5" aria-hidden />
             Trước
           </button>
-          <span className="min-w-16 text-center text-xs text-slate-600">
+          <span className="min-w-16 text-center text-xs text-[#4a4a4a]">
             Trang {pagination.totalPages ? pagination.page : 0} /{" "}
             {pagination.totalPages}
           </span>
           <button
-            className="inline-flex h-8 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex h-8 items-center gap-1 rounded-lg border border-[#c9cccf] bg-white px-2.5 text-xs font-medium text-[#202223] shadow-sm hover:bg-[#f6f6f7] disabled:cursor-not-allowed disabled:opacity-40"
             disabled={
               pagination.totalPages === 0 ||
               pagination.page >= pagination.totalPages

@@ -115,7 +115,7 @@ export function BatchShipModal({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="grid h-9 w-9 place-items-center rounded-lg bg-indigo-50 text-indigo-600 border border-indigo-200 shadow-sm">
+            <span className="grid h-9 w-9 place-items-center rounded-lg bg-[#e3f1df] text-[#008060] border border-[#aee9d1] shadow-sm">
               <Truck className="h-4 w-4" aria-hidden />
             </span>
             <div>

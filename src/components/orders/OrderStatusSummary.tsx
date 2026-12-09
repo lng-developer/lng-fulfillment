@@ -32,55 +32,62 @@ export function OrderStatusSummary({
     ).length,
   };
 
-  const cards = [
+  const metrics = [
     {
-      label: "Total Orders",
+      label: "Tổng đơn hàng",
       count: counts.total,
-      color: "var(--text-primary)",
+      valueClass: "text-[#202223]",
+      iconClass: "text-[#6d7175]",
       Icon: Package,
     },
     {
-      label: "Fulfilled",
+      label: "Sẵn sàng / Đã đóng",
       count: counts.fulfilled,
-      color: "var(--success)",
+      valueClass: "text-[#008060]",
+      iconClass: "text-[#008060]",
       Icon: CheckCircle,
     },
     {
-      label: "In Processing",
+      label: "Đang xử lý",
       count: counts.inProcessing,
-      color: "var(--brand)",
+      valueClass: "text-[#b98900]",
+      iconClass: "text-[#b98900]",
       Icon: Loader2,
     },
     {
-      label: "Shipped / Cancelled",
+      label: "Đã xuất kho / Hủy",
       count: counts.shippedOrCancelled,
-      color: "var(--text-muted)",
+      valueClass: "text-[#4a4a4a]",
+      iconClass: "text-[#6d7175]",
       Icon: Truck,
     },
   ];
 
   return (
-    <section className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-      {cards.map(({ label, count, color, Icon }) => (
-        <div
-          className="rounded border border-[var(--border)] bg-[var(--bg-surface)] p-3 shadow-soft"
-          key={label}
-        >
-          <div className="mb-1.5 flex items-center gap-1.5 text-[11px] font-medium text-[var(--text-muted)]">
+    <section
+      aria-label="Tổng quan trạng thái đơn hàng"
+      className="grid divide-y divide-[#e1e3e5] overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] sm:grid-cols-2 sm:divide-x sm:divide-y-0 xl:grid-cols-4"
+    >
+      {metrics.map(({ label, count, valueClass, iconClass, Icon }) => (
+        <div className="px-4 py-3.5" key={label}>
+          <div className="flex items-center gap-1.5 text-xs font-medium text-[#6d7175]">
             <Icon
               className={cn(
-                "h-[13px] w-[13px]",
-                label === "In Processing" && isLoading ? "animate-spin" : "",
+                "h-3.5 w-3.5",
+                iconClass,
+                label === "Đang xử lý" && isLoading ? "animate-spin" : "",
               )}
               aria-hidden
             />
-            {label}
+            <span>{label}</span>
           </div>
           <div
-            className="text-[22px] font-semibold tracking-[-0.01em]"
-            style={{ color }}
+            className={cn(
+              "mt-1 text-xl font-bold tabular-nums tracking-tight",
+              valueClass,
+            )}
           >
-            {isLoading && !orders.length ? "..." : count}
+            {count.toLocaleString("vi-VN")}
           </div>
         </div>
       ))}

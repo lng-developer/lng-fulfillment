@@ -1,31 +1,31 @@
 import { cn } from "@/lib/utils";
 
 const STATUS_STYLES: Record<string, string> = {
-  READY_TO_SHIP: "bg-blue-50 text-blue-700 border-blue-200",
-  FULFILLED: "bg-blue-50 text-blue-700 border-blue-200",
-  RECEIVED: "bg-amber-50 text-amber-700 border-amber-200",
-  CREATED: "bg-blue-50 text-blue-700 border-blue-200",
+  READY_TO_SHIP: "bg-[#bae6fd] text-[#075985] border-[#93c5fd]",
+  FULFILLED: "bg-[#bae6fd] text-[#075985] border-[#93c5fd]",
+  CREATED: "bg-[#bae6fd] text-[#075985] border-[#93c5fd]",
 
-  PENDING: "bg-amber-50 text-amber-700 border-amber-200",
-  IN_PROCESSING: "bg-amber-50 text-amber-700 border-amber-200",
-  TRACKING_PENDING: "bg-amber-50 text-amber-700 border-amber-200",
+  RECEIVED: "bg-[#ffea8a] text-[#594300] border-[#f5d565]",
+  PENDING: "bg-[#ffea8a] text-[#594300] border-[#f5d565]",
+  IN_PROCESSING: "bg-[#ffea8a] text-[#594300] border-[#f5d565]",
+  TRACKING_PENDING: "bg-[#ffea8a] text-[#594300] border-[#f5d565]",
 
-  SHIPPED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  DELIVERED: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  IN_TRANSIT: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  ACTIVE: "bg-emerald-50 text-emerald-700 border-emerald-200",
-  LABEL_READY: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  SHIPPED: "bg-[#aee9d1] text-[#004c3f] border-[#8cdbb9]",
+  DELIVERED: "bg-[#aee9d1] text-[#004c3f] border-[#8cdbb9]",
+  IN_TRANSIT: "bg-[#aee9d1] text-[#004c3f] border-[#8cdbb9]",
+  ACTIVE: "bg-[#aee9d1] text-[#004c3f] border-[#8cdbb9]",
+  LABEL_READY: "bg-[#aee9d1] text-[#004c3f] border-[#8cdbb9]",
 
-  FAILED_CREATE: "bg-rose-50 text-rose-700 border-rose-200",
-  FAILED_LABEL: "bg-rose-50 text-rose-700 border-rose-200",
-  EXCEPTION: "bg-rose-50 text-rose-700 border-rose-200",
-  REVOKED: "bg-rose-50 text-rose-700 border-rose-200",
-  CANCELLED: "bg-rose-50 text-rose-700 border-rose-200",
+  FAILED_CREATE: "bg-[#fed3d1] text-[#7a1c0a] border-[#f8b4b0]",
+  FAILED_LABEL: "bg-[#fed3d1] text-[#7a1c0a] border-[#f8b4b0]",
+  EXCEPTION: "bg-[#fed3d1] text-[#7a1c0a] border-[#f8b4b0]",
+  REVOKED: "bg-[#fed3d1] text-[#7a1c0a] border-[#f8b4b0]",
+  CANCELLED: "bg-[#fed3d1] text-[#7a1c0a] border-[#f8b4b0]",
 
-  ON_HOLD: "bg-slate-100 text-slate-700 border-slate-200",
-  DRAFT: "bg-slate-100 text-slate-700 border-slate-200",
-  DISABLED: "bg-slate-100 text-slate-700 border-slate-200",
-  RETURNED: "bg-orange-50 text-orange-700 border-orange-200",
+  ON_HOLD: "bg-[#e4e5e7] text-[#4a4a4a] border-[#d2d5d8]",
+  DRAFT: "bg-[#e4e5e7] text-[#4a4a4a] border-[#d2d5d8]",
+  DISABLED: "bg-[#e4e5e7] text-[#4a4a4a] border-[#d2d5d8]",
+  RETURNED: "bg-[#ffd79d] text-[#613c00] border-[#f4c078]",
 };
 
 export function StatusBadge({
@@ -40,17 +40,17 @@ export function StatusBadge({
   label?: string;
 }) {
   const safeStatus = status ?? "UNKNOWN";
-  const style = STATUS_STYLES[safeStatus] ?? "bg-slate-100 text-slate-700 border-slate-200";
+  const style = STATUS_STYLES[safeStatus] ?? "bg-[#e4e5e7] text-[#4a4a4a] border-[#d2d5d8]";
 
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium tracking-tight",
+        "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold tracking-tight",
         style,
         className,
       )}
     >
-      {showDot && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-80" />}
+      {showDot && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-current opacity-85" />}
       <span className="truncate">{label ?? formatStatus(safeStatus)}</span>
     </span>
   );
@@ -78,7 +78,8 @@ export function formatStatus(status: string) {
   }
 
   return status
+    .toLowerCase()
     .split("_")
-    .map((part) => part.charAt(0) + part.slice(1).toLowerCase())
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
     .join(" ");
 }

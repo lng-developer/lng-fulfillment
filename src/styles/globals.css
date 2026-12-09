@@ -4,57 +4,58 @@
 
 :root {
   color-scheme: light;
-  /* Brand */
-  --brand: #4f46e5;
-  --brand-dark: #4338ca;
-  --brand-light: #eef2ff;
-  --brand-mid: #c7d2fe;
+  /* Shopify Polaris Brand */
+  --brand: #008060;
+  --brand-dark: #006e52;
+  --brand-light: #e3f1df;
+  --brand-mid: #aee9d1;
 
   /* Backgrounds */
-  --bg-page: #f8fafc;
+  --bg-page: #f1f2f4;
+  --bg-sidebar: #ebebeb;
   --bg-surface: #ffffff;
-  --bg-surface2: #f1f5f9;
-  --bg-surface3: #e2e8f0;
+  --bg-surface2: #f6f6f7;
+  --bg-surface3: #e4e5e7;
 
   /* Borders */
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --border: #e1e3e5;
+  --border-strong: #c9cccf;
 
   /* Text */
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --text-faint: #94a3b8;
+  --text-primary: #202223;
+  --text-secondary: #4a4a4a;
+  --text-muted: #6d7175;
+  --text-faint: #8c9196;
 
-  /* Semantic */
-  --success: #10b981;
-  --success-bg: #ecfdf5;
-  --success-text: #047857;
+  /* Semantic (Polaris Pastel Pills) */
+  --success: #008060;
+  --success-bg: #aee9d1;
+  --success-text: #004c3f;
 
-  --warning: #f59e0b;
-  --warning-bg: #fffbeb;
-  --warning-text: #b45309;
+  --warning: #b98900;
+  --warning-bg: #ffea8a;
+  --warning-text: #594300;
 
-  --danger: #ef4444;
-  --danger-bg: #fef2f2;
-  --danger-text: #b91c1c;
+  --danger: #d72c0d;
+  --danger-bg: #fed3d1;
+  --danger-text: #7a1c0a;
 
-  --info: #3b82f6;
-  --info-bg: #eff6ff;
-  --info-text: #1d4ed8;
+  --info: #0070f3;
+  --info-bg: #bae6fd;
+  --info-text: #075985;
 
-  --purple-bg: #f5f3ff;
-  --purple-text: #6b21a8;
-  --purple: #9333ea;
+  --purple-bg: #ede9fe;
+  --purple-text: #5b21b6;
+  --purple: #7c3aed;
 
   /* Radius */
-  --r: 8px;
-  --r-sm: 6px;
-  --r-xs: 4px;
+  --r: 12px;
+  --r-sm: 8px;
+  --r-xs: 6px;
 
   /* Shadow */
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+  --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04);
 }
 
 * {
@@ -69,7 +70,7 @@ body {
 body {
   background: var(--bg-page);
   color: var(--text-primary);
-  font-family: var(--font-inter, Inter, system-ui, sans-serif);
+  font-family: var(--font-inter, Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
   margin: 0;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -95,20 +96,4 @@ select:focus-visible,
 textarea:focus-visible {
   outline: 2px solid var(--brand);
   outline-offset: 1px;
-}
-
-/* Custom scrollbars */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
 }
