@@ -5,7 +5,7 @@ import { chromium } from '@playwright/test';
   const bundle = await build({
     stdin: { contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import {ShipOrderModal} from './src/components/orders/ShipOrderModal';
       const order={id:'test',externalOrderId:'test',totalQuantity:1,recipientName:'Test',destinationCountry:'US'};
-      window.mount=(phone='')=>createRoot(document.getElementById('root')).render(<ShipOrderModal order={order} detail={{recipientPhone:phone,items:[{id:"item",sku:"SKU",name:"Wooden ornament",quantity:1}]}} onClose={()=>{}} onSubmit={v=>window.submitted=v}/>); window.mount();`, resolveDir: process.cwd(), loader:'tsx' },
+      window.mount=(phone='')=>createRoot(document.getElementById('root')).render(<ShipOrderModal order={order} detail={{recipientPhone:phone,recipientAddress:{line1:'123 Main St',city:'Boston',country:'US'},items:[{id:"item",sku:"SKU",name:"Wooden ornament",quantity:1}]}} onClose={()=>{}} onSubmit={v=>window.submitted=v}/>); window.mount();`, resolveDir: process.cwd(), loader:'tsx' },
     bundle: true, write: false, jsx:'automatic', plugins: [{name:'mock-api',setup(b){
       b.onResolve({filter:/^@\/lib\/api\/(carrier-accounts|shipment-automation)$/}, args=>({path:args.path,namespace:'mock'}));
       b.onLoad({filter:/.*/,namespace:'mock'},()=>({contents:`export const getCarrierAccounts=async()=>[{id:'acc2',name:'ACC 2',carrierCode:'VIETTEL_POST',status:'ACTIVE',isDefault:true}]; export const getTenantYunIossSetting=async()=>({status:'INACTIVE'});`}));

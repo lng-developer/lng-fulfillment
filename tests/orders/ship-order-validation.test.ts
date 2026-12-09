@@ -27,3 +27,13 @@ assert.equal(result.options?.receiverZip, "93445");
 assert.equal(result.options?.receiverCountryCode, "US");
 assert.equal(result.options?.receiverPhone, "1234567890");
 assert.equal(result.options?.receiverEmail, "test@example.com");
+
+const clearedAddress = validateShipOrderInput("order-1", {
+  environment: "live",
+  options: { receiverState: "  ", receiverZip: "" },
+});
+assert.equal(clearedAddress.options?.receiverState, "");
+assert.equal(clearedAddress.options?.receiverZip, "");
+const omittedAddress = validateShipOrderInput("order-1", { environment: "live", options: {} });
+assert.equal(omittedAddress.options?.receiverState, undefined);
+assert.equal(omittedAddress.options?.receiverZip, undefined);

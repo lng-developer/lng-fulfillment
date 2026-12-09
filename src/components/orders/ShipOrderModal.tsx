@@ -140,6 +140,9 @@ export function ShipOrderModal({
   const [vpDeclaration, setVpDeclaration] = useState<VpDeclarationState | null>(null);
   const vpDeclarationInvalid = carrierCode === "VIETTEL_POST" && (!vpDeclaration || vpDeclaration.country !== receiverValues.countryCode.trim().toUpperCase() || Boolean(vpDeclaration.issue));
   const controlsDisabled = hasSubmitted;
+  const receiverNameInvalid = !receiverValues.firstName.trim() || !receiverValues.lastName.trim();
+  const receiverAddressInvalid = !receiverValues.street.trim() || !receiverValues.city.trim() ||
+    !/^[A-Za-z]{2}$/.test(receiverValues.countryCode.trim());
   const primaryPhone = stripPhoneExtension(receiverValues.phone);
   const phoneInvalid = carrierCode === "VIETTEL_POST" &&
     (!/^\+?[\d\s().-]+$/.test(primaryPhone) ||
@@ -233,6 +236,8 @@ export function ShipOrderModal({
   const handleSubmit = () => {
     if (
       hasSubmitted ||
+      receiverNameInvalid ||
+      receiverAddressInvalid ||
       phoneInvalid ||
       vpDeclarationInvalid ||
       (carrierCode === "YUNEXPRESS_OMS" && iossMissing) ||
@@ -729,14 +734,66 @@ export function ShipOrderModal({
               Người nhận & Địa chỉ giao hàng
             </span>
             <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                <span className="text-slate-400 block text-[11px]">Họ tên:</span>
-                <span className="font-semibold text-slate-800">{receiverValues.firstName} {receiverValues.lastName}</span>
-              </div>
-              <div className="rounded-md border border-slate-100 bg-slate-50 p-2.5">
-                <span className="text-slate-400 block text-[11px]">Địa chỉ:</span>
-                <span className="font-medium text-slate-700">{receiverValues.street}, {receiverValues.city}, {receiverValues.state} {receiverValues.zip}</span>
-              </div>
+              <label className="font-semibold text-slate-700">
+                Tên (First name) *
+                <input
+                  value={receiverValues.firstName}
+                  disabled={controlsDisabled}
+                  required
+                  aria-invalid={!receiverValues.firstName.trim()}
+                  aria-describedby="recipient-name-help"
+                  onChange={(event) => setReceiverValues((current) => ({ ...current, firstName: event.target.value }))}
+                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
+                />
+              </label>
+              <label className="font-semibold text-slate-700">
+                Họ (Last name) *
+                <input
+                  value={receiverValues.lastName}
+                  disabled={controlsDisabled}
+                  required
+                  aria-invalid={!receiverValues.lastName.trim()}
+                  aria-describedby="recipient-name-help"
+                  onChange={(event) => setReceiverValues((current) => ({ ...current, lastName: event.target.value }))}
+                  className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
+                />
+              </label>
+              <p id="recipient-name-help" className={cn("sm:col-span-2", receiverNameInvalid ? "text-red-600" : "text-slate-500")}>
+                {receiverNameInvalid
+                  ? "Vui lòng nhập tên và họ người nhận."
+                  : "Bạn có thể sửa tên nếu hãng vận chuyển báo lỗi ký tự đặc biệt (ví dụ dấu !). Tên đã sửa chỉ áp dụng cho lần tạo vận đơn này; không thay đổi đơn gốc."}
+              </p>
+              {([
+                ["street", "Địa chỉ", true],
+                ["city", "Thành phố", true],
+                ["state", "Bang / Tỉnh", false],
+                ["zip", "ZIP / Mã bưu chính", false],
+                ["countryCode", "Quốc gia (mã 2 chữ cái)", true],
+              ] as const).map(([field, label, required]) => (
+                <label key={field} className={cn("font-semibold text-slate-700", field === "street" && "sm:col-span-2")}>
+                  {label}{required ? " *" : ""}
+                  <input
+                    value={receiverValues[field]}
+                    disabled={controlsDisabled}
+                    required={required}
+                    aria-invalid={field === "countryCode"
+                      ? !/^[A-Za-z]{2}$/.test(receiverValues.countryCode.trim())
+                      : required && !receiverValues[field].trim()}
+                    aria-describedby="recipient-address-help"
+                    placeholder={field === "countryCode" ? "US, GB, VN…" : undefined}
+                    onChange={(event) => setReceiverValues((current) => ({
+                      ...current,
+                      [field]: field === "countryCode" ? event.target.value.toUpperCase() : event.target.value,
+                    }))}
+                    className="mt-1 h-10 w-full rounded-md border border-slate-300 px-3 font-normal focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
+                  />
+                </label>
+              ))}
+              <p id="recipient-address-help" className={cn("sm:col-span-2", receiverAddressInvalid ? "text-red-600" : "text-slate-500")}>
+                {receiverAddressInvalid
+                  ? "Vui lòng nhập địa chỉ, thành phố và mã quốc gia gồm 2 chữ cái (ví dụ US)."
+                  : "Địa chỉ đã sửa chỉ áp dụng cho lần tạo vận đơn này. Điền bang/tỉnh và ZIP theo yêu cầu của nơi đến; ZIP có thể chứa chữ và số."}
+              </p>
             </div>
             <label className="mt-3 block text-xs font-semibold text-slate-700">
               Số điện thoại người nhận{carrierCode === "VIETTEL_POST" ? " *" : ""}
@@ -790,6 +847,8 @@ export function ShipOrderModal({
             }
             disabled={
               controlsDisabled ||
+              receiverNameInvalid ||
+              receiverAddressInvalid ||
               phoneInvalid ||
       vpDeclarationInvalid ||
               (carrierCode === "YUNEXPRESS_OMS" && iossMissing) ||
