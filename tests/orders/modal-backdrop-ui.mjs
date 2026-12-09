@@ -3,17 +3,26 @@ import { build } from "esbuild";
 import { chromium } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
-// Verify every newly wired surface uses the shared handler, including all three preparation dialogs.
+// Migrated dialogs get backdrop handling from Modal. Other overlays still wire it directly.
+for (const file of [
+  "layout/ChangePasswordDialog",
+  "ui/ConfirmationModal",
+  "shipments/LiveActionConfirmation",
+  "settings/EditMemberModal",
+  "settings/ApiKeyRevealModal",
+  "orders/CancelYunModal",
+  "orders/ConfirmShipModal",
+  "orders/ResetOrderModal",
+]) {
+  const source = readFileSync(`src/components/${file}.tsx`, "utf8");
+  assert.match(source, /<Modal\b/, file);
+}
 const surfaces = {
-  "layout/ChangePasswordDialog": 1,
-  "ui/ConfirmationModal": 1,
-  "shipments/LiveActionConfirmation": 1,
+  "ui/Modal": 1,
   "shipments/ShipmentExecutionPreparation": 3,
   "settings/ApiKeysTab": 1,
   "settings/CarrierAccountsTab": 2,
   "settings/CredentialForm": 1,
-  "settings/EditMemberModal": 1,
-  "settings/ApiKeyRevealModal": 1,
   "orders/PrintLabelModal": 1,
   "orders/CancelOrderModal": 1,
 };

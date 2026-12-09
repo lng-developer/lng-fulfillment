@@ -66,7 +66,7 @@ function getCarrierInfo(code?: string | null) {
   return {
     name: code || "Chưa xác định",
     tag: "Carrier",
-    badgeClass: "bg-slate-100 text-slate-700 border-slate-200",
+    badgeClass: "bg-[#f1f2f4] text-[#4a4a4a] border-[#e1e3e5]",
   };
 }
 
@@ -232,18 +232,18 @@ export function ShipmentDetailPanel({
     <div className="fixed inset-0 z-40">
       <button
         aria-label="Đóng chi tiết vận đơn"
-        className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
+        className="absolute inset-0 bg-[#202223]/40 backdrop-blur-xs transition-opacity"
         onClick={handleClose}
         type="button"
       />
       <aside
         aria-label="Chi tiết vận đơn"
-        className="absolute right-0 top-0 flex h-full w-full flex-col border-l border-slate-200 bg-white shadow-2xl md:max-w-[500px]"
+        className="absolute right-0 top-0 flex h-full w-full flex-col border-l border-[#e1e3e5] bg-white shadow-2xl md:max-w-[500px]"
       >
         {/* Header */}
-        <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-5 py-3 backdrop-blur-xs">
+        <header className="sticky top-0 z-10 flex h-16 items-center justify-between gap-3 border-b border-[#e1e3e5] bg-white/95 px-5 py-3 backdrop-blur-xs">
           <button
-            className="rounded-lg border border-slate-200 bg-slate-50 p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+            className="rounded-lg border border-[#e1e3e5] bg-[#f6f6f7] p-1.5 text-[#6d7175] hover:bg-[#f1f2f4] hover:text-[#202223] transition"
             onClick={handleClose}
             ref={closeButtonRef}
             type="button"
@@ -253,11 +253,11 @@ export function ShipmentDetailPanel({
           </button>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
-              <h2 className="truncate text-sm font-bold text-slate-900">
+              <h2 className="truncate text-sm font-bold text-[#202223]">
                 {orderIdentifier ? `Đơn #${orderIdentifier}` : "Chi tiết vận đơn"}
               </h2>
             </div>
-            <p className="truncate font-mono text-[11px] text-slate-400">
+            <p className="truncate font-mono text-[11px] text-[#8c9196]">
               {shipment ? `ID: ${shipment.id}` : ""}
             </p>
           </div>
@@ -278,9 +278,9 @@ export function ShipmentDetailPanel({
             <div className="grid gap-5">
               {/* Vận chuyển & Nhãn in */}
               <PanelSection icon={<Truck className="h-4 w-4" />} title="Thông tin vận chuyển">
-                <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+                <div className="grid gap-3 rounded-xl border border-[#e1e3e5] bg-[#f6f6f7] p-4">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-slate-500 font-medium">Hãng đẩy Amazon</span>
+                    <span className="text-xs text-[#6d7175] font-medium">Hãng đẩy Amazon</span>
                     <span
                       className="inline-flex items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-xs font-bold text-blue-700 shadow-2xs"
                     >
@@ -288,32 +288,32 @@ export function ShipmentDetailPanel({
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
-                    <span className="text-slate-500 font-medium">Đối tác vận chuyển</span>
-                    <span className="font-semibold text-slate-700">
+                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#e1e3e5]/70">
+                    <span className="text-[#6d7175] font-medium">Đối tác vận chuyển</span>
+                    <span className="font-semibold text-[#4a4a4a]">
                       {carrierInfo.name}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
-                    <span className="text-slate-500 font-medium">Gói dịch vụ (Amazon)</span>
+                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#e1e3e5]/70">
+                    <span className="text-[#6d7175] font-medium">Gói dịch vụ (Amazon)</span>
                     <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200 font-mono">
                       {shipment.shippingMethod ?? (shipment.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard")}
                     </span>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
-                    <span className="text-slate-500 font-medium">Ngày gửi (Amazon Ship Date)</span>
-                    <span className="font-mono text-xs font-semibold text-slate-800">
+                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#e1e3e5]/70">
+                    <span className="text-[#6d7175] font-medium">Ngày gửi (Amazon Ship Date)</span>
+                    <span className="font-mono text-xs font-semibold text-[#202223]">
                       {shipment.actualShipAt?.slice(0, 10) ?? "Chưa xác nhận gửi"}
                     </span>
                   </div>
 
                   {shipment.trackingNumber ? (
-                    <div className="grid gap-1 pt-2.5 border-t border-slate-200/70">
-                      <span className="text-[11px] text-slate-500 font-medium">Mã tra cứu (Tracking Number)</span>
+                    <div className="grid gap-1 pt-2.5 border-t border-[#e1e3e5]/70">
+                      <span className="text-[11px] text-[#6d7175] font-medium">Mã tra cứu (Tracking Number)</span>
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-sm font-bold text-slate-900 tracking-wide select-all">
+                        <span className="font-mono text-sm font-bold text-[#202223] tracking-wide select-all">
                           {shipment.trackingNumber}
                         </span>
                         <div className="flex items-center gap-1">
@@ -327,7 +327,7 @@ export function ShipmentDetailPanel({
                               target="_blank"
                               rel="noreferrer"
                               title="Tra cứu hành trình"
-                              className="rounded-md border border-slate-200 bg-white p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-800 transition"
+                              className="rounded-md border border-[#e1e3e5] bg-white p-1 text-[#6d7175] hover:bg-[#f1f2f4] hover:text-[#202223] transition"
                             >
                               <ExternalLink className="h-3.5 w-3.5" />
                             </a>
@@ -339,16 +339,16 @@ export function ShipmentDetailPanel({
 
                   {shipment.vpSubmission && <p className="text-xs text-[#004c3f]">Lần gửi VP {shipment.vpSubmission.attempt} · Mã tham chiếu: {shipment.vpSubmission.reference}</p>}
                   {shipment.carrierShipmentId && shipment.carrierShipmentId !== shipment.trackingNumber ? (
-                    <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
-                      <span className="text-slate-500 font-medium">Mã vận đơn đối tác</span>
-                      <span className="font-mono text-xs font-semibold text-slate-700">
+                    <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#e1e3e5]/70">
+                      <span className="text-[#6d7175] font-medium">Mã vận đơn đối tác</span>
+                      <span className="font-mono text-xs font-semibold text-[#4a4a4a]">
                         {shipment.carrierShipmentId}
                       </span>
                     </div>
                   ) : null}
 
-                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-200/70">
-                    <span className="text-slate-500 font-medium">Đồng bộ Portal</span>
+                  <div className="flex items-center justify-between text-xs pt-2.5 border-t border-[#e1e3e5]/70">
+                    <span className="text-[#6d7175] font-medium">Đồng bộ Portal</span>
                     <span
                       className={cn(
                         "text-[11px] font-semibold px-2 py-0.5 rounded",
@@ -390,7 +390,7 @@ export function ShipmentDetailPanel({
 
                   {canSyncTracking ? (
                     <button
-                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 shadow-2xs hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400 transition"
+                      className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-xl border border-[#e1e3e5] bg-white px-3 text-xs font-medium text-[#4a4a4a] shadow-2xs hover:bg-[#f6f6f7] hover:text-[#202223] disabled:cursor-not-allowed disabled:bg-[#f1f2f4] disabled:text-[#8c9196] transition"
                       disabled={isTrackingSyncing}
                       onClick={syncTracking}
                       type="button"
@@ -398,7 +398,7 @@ export function ShipmentDetailPanel({
                       {isTrackingSyncing ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
                       ) : (
-                        <RefreshCw className="h-3.5 w-3.5 text-slate-500" />
+                        <RefreshCw className="h-3.5 w-3.5 text-[#6d7175]" />
                       )}
                       {isTrackingSyncing ? "Đang đồng bộ..." : "Đồng bộ hành trình"}
                     </button>
@@ -419,20 +419,20 @@ export function ShipmentDetailPanel({
                   {shipment.items.length ? (
                     shipment.items.map((item) => (
                       <div
-                        className="rounded-xl border border-slate-200 bg-slate-50/50 p-3 text-xs"
+                        className="rounded-xl border border-[#e1e3e5] bg-[#f6f6f7] p-3 text-xs"
                         key={item.id}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-2">
-                              <span className="rounded-md bg-white border border-slate-200 px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 shadow-2xs">
+                              <span className="rounded-md bg-white border border-[#e1e3e5] px-2 py-0.5 font-mono text-[11px] font-bold text-[#202223] shadow-2xs">
                                 {item.sku ?? "NO-SKU"}
                               </span>
-                              <span className="font-semibold text-slate-800">
+                              <span className="font-semibold text-[#202223]">
                                 x {item.quantity}
                               </span>
                             </div>
-                            <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">
+                            <p className="mt-1.5 text-xs text-[#4a4a4a] leading-relaxed">
                               {item.name ?? "Sản phẩm"}
                             </p>
                           </div>
@@ -440,13 +440,13 @@ export function ShipmentDetailPanel({
                       </div>
                     ))
                   ) : (
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-[#8c9196]">
                       Không có sản phẩm nào.
                     </p>
                   )}
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-slate-500 pt-2 border-t border-slate-100">
+                <div className="flex items-center justify-between text-xs text-[#6d7175] pt-2 border-t border-[#f1f2f4]">
                   <span>Mã đơn gốc:</span>
                   {shipment.orderId ? (
                     <Link
@@ -456,7 +456,7 @@ export function ShipmentDetailPanel({
                       {orderIdentifier}
                     </Link>
                   ) : (
-                    <span className="font-mono font-semibold text-slate-800">
+                    <span className="font-mono font-semibold text-[#202223]">
                       {orderIdentifier}
                     </span>
                   )}
@@ -469,11 +469,11 @@ export function ShipmentDetailPanel({
                 <>
                   <PanelSection icon={<ShieldCheck className="h-4 w-4" />} title="Kiểm tra Preflight">
                     <div className="grid gap-3">
-                      <label className="grid gap-1 text-xs text-slate-600 font-medium">
+                      <label className="grid gap-1 text-xs text-[#4a4a4a] font-medium">
                         Hãng vận chuyển
                         <select
                           aria-label="Carrier"
-                          className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-xs"
+                          className="h-9 rounded-lg border border-[#e1e3e5] bg-white px-3 text-xs"
                           onChange={(event) => {
                             setCarrierCode(event.target.value as ShipmentCarrierCode);
                             setCarrierOptions({});
@@ -492,7 +492,7 @@ export function ShipmentDetailPanel({
 
                   <PanelSection icon={<Truck className="h-4 w-4" />} title="Thực thi tạo đơn">
                     {!preflight ? (
-                      <p className="text-xs text-slate-500">
+                      <p className="text-xs text-[#6d7175]">
                         Chạy kiểm tra preflight ở trên trước khi bấm tạo đơn.
                       </p>
                     ) : null}
@@ -504,7 +504,7 @@ export function ShipmentDetailPanel({
                           variant="warning"
                         />
                         <button
-                          className="flex h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-100 px-3 text-xs font-medium text-slate-400"
+                          className="flex h-9 cursor-not-allowed items-center justify-center gap-1.5 rounded-lg border border-dashed border-[#c9cccf] bg-[#f1f2f4] px-3 text-xs font-medium text-[#8c9196]"
                           disabled
                           type="button"
                         >
@@ -576,10 +576,10 @@ function PanelSection({
   children: React.ReactNode;
 }) {
   return (
-    <section className="grid gap-3 border-b border-slate-200/80 pb-5 last:border-0">
-      <div className="flex items-center gap-2 text-slate-500">
+    <section className="grid gap-3 border-b border-[#e1e3e5]/80 pb-5 last:border-0">
+      <div className="flex items-center gap-2 text-[#6d7175]">
         <span className="text-[#008060]">{icon}</span>
-        <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-700">
+        <h3 className="text-[11px] font-bold uppercase tracking-wider text-[#4a4a4a]">
           {title}
         </h3>
       </div>

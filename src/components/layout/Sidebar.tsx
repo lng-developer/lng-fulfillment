@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  BarChart3,
   Package,
   ReceiptText,
   Search,
@@ -19,6 +20,7 @@ const NAV_OPERATIONS = [
   { href: "/shipments", label: "Vận đơn & Tracking", icon: Truck },
   { href: "/order-lookup", label: "Tra cứu đơn", icon: Search },
   { href: "/shipping-costs", label: "Chi phí vận chuyển", icon: ReceiptText },
+  { href: "/shipped-products", label: "Thống kê sản phẩm", icon: BarChart3 },
 ] as const;
 
 const NAV_SYSTEM = [

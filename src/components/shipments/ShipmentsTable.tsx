@@ -2,13 +2,20 @@
 
 import { FULFILLMENT_SEARCH_PLACEHOLDER } from "@/shared/fulfillment-search";
 
-import { ExternalLink, RefreshCw, RotateCcw, Search, Truck } from "lucide-react";
+import { ExternalLink, RefreshCw, RotateCcw, Truck } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
-import { CopyButton } from "@/components/ui/CopyButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { FilterBar, FilterSelect, SearchInput } from "@/components/ui/FilterBar";
+import { HoverCopy } from "@/components/ui/HoverCopy";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
+import {
+  CARRIER_UI_ADAPTERS,
+  getCarrierAdapterByCode,
+  getCarrierDisplayName,
+  getDefaultShippingMethod,
+} from "@/components/orders/adapters/carrierActionAdapter";
 import { ShipmentHistory, ShipmentStatus } from "./ShipmentHistory";
 import { getErrorMessage } from "@/lib/api/base";
 import {
@@ -33,10 +40,11 @@ const SHIPMENT_STATUSES = [
 
 const CARRIER_TABS = [
   { label: "Tất cả hãng", value: "" },
-  { label: "YunExpress", value: "YUNEXPRESS_OMS" },
-  { label: "Viettel Post", value: "VIETTEL_POST" },
-  { label: "GKE Logistics", value: "GKE_LOGISTICS" },
-] as const;
+  ...CARRIER_UI_ADAPTERS.map((adapter) => ({
+    label: adapter.displayName,
+    value: adapter.carrierCode,
+  })),
+];
 
 export function ShipmentsTable({
   onShipmentSelect,
@@ -130,16 +138,15 @@ export function ShipmentsTable({
 
   const filteredShipments = shipments;
 
+  const activeCarrierAdapter = getCarrierAdapterByCode(carrierFilter);
+
   async function handleCarrierSync() {
     setIsBatchSyncing(true);
     try {
-      const result = await syncTrackingBatch(carrierFilter ?? undefined);
+      const result = await syncTrackingBatch(carrierFilter || undefined);
       toastSuccess(
-        carrierFilter === "VIETTEL_POST"
-          ? `VP: cập nhật ${result.synced} vận đơn; liên kết mới ${result.reconciliation?.reconciled ?? 0}; cần kiểm tra ${result.reconciliation?.reviewRequired ?? 0}; tài khoản lỗi ${result.reconciliation?.failedAccounts ?? 0}.`
-          : carrierFilter === "GKE_LOGISTICS"
-            ? `GKE Logistics: cập nhật ${result.synced} / ${result.attempted} vận đơn.`
-          : `Đồng bộ hãng thành công: ${result.synced} / ${result.attempted} vận đơn đã cập nhật.`,
+        activeCarrierAdapter?.formatSyncResult?.(result) ??
+          `Đồng bộ hãng thành công: ${result.synced} / ${result.attempted} vận đơn đã cập nhật.`,
       );
       setReloadKey((k) => k + 1);
     } catch (err) {
@@ -166,97 +173,92 @@ export function ShipmentsTable({
 
   return (
     <div className="space-y-4">
-      {/* Carrier Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200">
-        <div className="flex gap-6">
-          {CARRIER_TABS.map((tab) => {
-            const active = carrierFilter === tab.value;
-            return (
-              <button
-                className={cn(
-                  "relative py-3 text-xs font-medium transition-colors hover:text-slate-900",
-                  active
-                    ? "font-semibold text-[#008060] border-b-2 border-[#008060] -mb-px"
-                    : "text-slate-500",
-                )}
-                key={tab.value}
-                onClick={() => { setCarrierFilter(tab.value); setPage(1); }}
-                type="button"
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+      {/* Carrier Tabs + Filter Bar (Shared Polaris FilterBar) */}
+      <FilterBar
+        rightSlot={
+          <div className="flex items-center gap-3">
+            {(search || status) && (
+              <span className="hidden text-[11px] text-[#6d7175] lg:inline">
+                Tìm trong lịch sử; hiển thị vận đơn mới nhất của mỗi đơn.
+              </span>
+            )}
+            <FilterSelect
+              ariaLabel="Lọc theo trạng thái vận đơn"
+              onChange={(value) => {
+                setStatus(value);
+                setPage(1);
+              }}
+              options={SHIPMENT_STATUSES}
+              value={status}
+            />
+          </div>
+        }
+        topSlot={
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f1f2f4] px-4">
+            <div className="flex gap-5 overflow-x-auto">
+              {CARRIER_TABS.map((tab) => {
+                const active = carrierFilter === tab.value;
+                return (
+                  <button
+                    className={cn(
+                      "relative whitespace-nowrap py-3 text-xs font-medium transition-colors hover:text-[#202223]",
+                      active
+                        ? "-mb-px border-b-2 border-[#008060] font-semibold text-[#008060]"
+                        : "text-[#6d7175]",
+                    )}
+                    key={tab.value}
+                    onClick={() => { setCarrierFilter(tab.value); setPage(1); }}
+                    type="button"
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-        <div className="flex items-center gap-2">
-          {can.syncTracking(role) && (
-            <>
+            <div className="flex flex-wrap items-center gap-2 py-2">
+              {can.syncTracking(role) && (
+                <>
+                  <Button
+                    isLoading={isBatchSyncing}
+                    leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                    onClick={handleCarrierSync}
+                    size="sm"
+                    variant="secondary"
+                  >
+                    {activeCarrierAdapter ? `Đồng bộ ${activeCarrierAdapter.displayName}` : "Đồng bộ hãng"}
+                  </Button>
+                  <Button
+                    isLoading={isEtsySyncing}
+                    leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                    onClick={handleEtsySync}
+                    size="sm"
+                    variant="primary"
+                  >
+                    Đồng bộ Etsy
+                  </Button>
+                </>
+              )}
               <Button
-                isLoading={isCarrierSyncing(isBatchSyncing)}
-                leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-                onClick={handleCarrierSync}
+                leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
+                onClick={() => setReloadKey((k) => k + 1)}
                 size="sm"
-                variant="secondary"
+                variant="ghost"
               >
-                {carrierFilter === "VIETTEL_POST"
-                  ? "Đồng bộ Viettel Post"
-                  : carrierFilter === "YUNEXPRESS_OMS"
-                    ? "Đồng bộ Yun"
-                    : carrierFilter === "GKE_LOGISTICS"
-                      ? "Đồng bộ GKE"
-                    : "Đồng bộ hãng"}
+                Làm mới
               </Button>
-              <Button
-                isLoading={isEtsySyncing}
-                leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-                onClick={handleEtsySync}
-                size="sm"
-                variant="primary"
-              >
-                Đồng bộ Etsy
-              </Button>
-            </>
-          )}
-          <Button
-            leftIcon={<RotateCcw className="h-3.5 w-3.5" />}
-            onClick={() => setReloadKey((k) => k + 1)}
-            size="sm"
-            variant="ghost"
-          >
-            Làm mới
-          </Button>
-        </div>
-      </div>
-
-      {(search || status) && <p className="text-xs text-slate-500">Tìm trong cả lịch sử; mỗi dòng hiển thị vận đơn mới nhất của đơn hàng.</p>}
-      {/* Filter and Search Bar */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <input
-            className="h-9 w-full rounded-md border border-slate-300 bg-white pl-9 pr-8 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
-            value={searchInput}
-          />
-        </div>
-
-        <select
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs font-medium text-slate-700 shadow-sm focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          value={status}
-        >
-          {SHIPMENT_STATUSES.map((st) => (
-            <option key={st.value} value={st.value}>
-              {st.label}
-            </option>
-          ))}
-        </select>
-      </div>
+            </div>
+          </div>
+        }
+      >
+        <SearchInput
+          ariaLabel="Tìm kiếm vận đơn"
+          className="max-w-md"
+          onChange={setSearchInput}
+          placeholder={FULFILLMENT_SEARCH_PLACEHOLDER}
+          value={searchInput}
+        />
+      </FilterBar>
 
       {/* Shipments Data Table */}
       {isLoading ? (
@@ -275,124 +277,117 @@ export function ShipmentsTable({
             <table className="min-w-full divide-y divide-[#e1e3e5] text-left">
               <thead className="bg-[#f6f6f7] text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
                 <tr>
-                  <th className="px-3.5 py-2.5">Mã Vận đơn & Đơn</th>
-                  <th className="px-3.5 py-2.5">Hãng (Amazon)</th>
+                  <th className="px-3.5 py-2.5">Đơn & Vận đơn</th>
+                  <th className="px-3.5 py-2.5">Hãng & Dịch vụ</th>
                   <th className="px-3.5 py-2.5">Mã Tracking</th>
-                  <th className="px-3.5 py-2.5">Gói dịch vụ (Amazon)</th>
                   <th className="px-3.5 py-2.5 text-center">Trạng thái</th>
-                  <th className="px-3.5 py-2.5">Đồng bộ Portal</th>
                   <th className="px-3.5 py-2.5">Ngày gửi / Tạo</th>
                   <th className="px-3.5 py-2.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-[#f1f2f4] text-xs text-[#4a4a4a]">
                 {filteredShipments.map((shipment) => (
                   <Fragment key={shipment.orderId}>
                   <tr
-                    className="cursor-pointer transition-colors hover:bg-slate-50/80"
+                    className="cursor-pointer transition-colors hover:bg-[#f6f6f7]"
                     key={shipment.id}
                     onClick={() => onShipmentSelect(shipment.id)}
                   >
                     {/* Order & Shipment IDs */}
-                    <td className="px-3.5 py-2.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="font-mono font-bold text-slate-900">
-                          #{shipment.orderNumber ?? shipment.externalOrderId ?? shipment.id}
+                    <td className="whitespace-nowrap px-3.5 py-2.5">
+                      {(shipment.orderNumber ?? shipment.externalOrderId) ? (
+                        <HoverCopy
+                          align="left"
+                          copyLabel="Sao chép mã đơn"
+                          copyValue={(shipment.orderNumber ?? shipment.externalOrderId)!}
+                        >
+                          <span className="font-mono font-bold text-[#202223]">
+                            #{shipment.orderNumber ?? shipment.externalOrderId}
+                          </span>
+                        </HoverCopy>
+                      ) : (
+                        <span className="font-mono font-bold text-[#202223]">
+                          #{shipment.id}
                         </span>
-                        {(shipment.orderNumber ?? shipment.externalOrderId) && (
-                          <CopyButton value={(shipment.orderNumber ?? shipment.externalOrderId)!} label="Sao chép mã đơn" />
-                        )}
-                      </div>
-                      <span className="font-mono text-[11px] text-slate-400 block truncate max-w-[150px]">
+                      )}
+                      <span className="block max-w-[180px] truncate font-mono text-[11px] text-[#8c9196]">
                         {shipment.carrierShipmentId ?? shipment.id}
                       </span>
                     </td>
 
-                    {/* Carrier (Amazon Carrier) */}
+                    {/* Carrier, Service & Channel */}
                     <td className="px-3.5 py-2.5">
-                      <div className="flex items-center gap-1.5 flex-wrap">
-                        <span className="font-bold text-slate-900 text-xs">
-                          {shipment.carrierName ?? (shipment.carrierCode === "VIETTEL_POST" ? "USPS" : shipment.carrierCode === "YUNEXPRESS_OMS" ? "YunExpress" : (shipment.carrierCode ?? "Other"))}
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
+                        <span className="text-xs font-bold text-[#202223]">
+                          {shipment.carrierName ?? getCarrierDisplayName(shipment.carrierCode)}
                         </span>
-                        {shipment.carrierCode === "VIETTEL_POST" && (
-                          <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 border border-amber-200">
-                            Viettel Post
-                          </span>
-                        )}
                         {(shipment.carrierAccountId === "cmwjc0l9q0001iq1sse3mzemj" || shipment.labelUrl?.includes(".stg.")) ? (
-                          <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800 border border-amber-300">
+                          <span className="rounded border border-amber-300 bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-800">
                             STAGING
                           </span>
                         ) : (
-                          <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[9px] font-semibold text-emerald-700 border border-emerald-200">
+                          <span className="rounded border border-[#aee9d1] bg-[#e3f1df] px-1.5 py-0.5 text-[9px] font-semibold text-[#004c3f]">
                             PROD
                           </span>
                         )}
                       </div>
-                      {shipment.sourceChannel && (
-                        <span className="text-[10px] text-slate-400 block uppercase">
-                          Kênh: {shipment.sourceChannel}
+                      <div className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-[11px] text-[#6d7175]">
+                        <span className="font-mono font-medium text-[#4a4a4a]">
+                          {shipment.shippingMethod ?? getDefaultShippingMethod(shipment.carrierCode, shipment.carrierName)}
                         </span>
-                      )}
+                        {shipment.sourceChannel && (
+                          <span className="text-[10px] uppercase text-[#8c9196]">
+                            · {shipment.sourceChannel}
+                          </span>
+                        )}
+                      </div>
                     </td>
 
                     {/* Tracking */}
-                    <td className="px-3.5 py-2.5">
+                    <td className="whitespace-nowrap px-3.5 py-2.5">
                       {shipment.trackingNumber ? (
-                        <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-                          <span className="font-mono font-bold text-[#004c3f] text-[11px]">
+                        <HoverCopy copyLabel="Sao chép tracking" copyValue={shipment.trackingNumber}>
+                          <span className="font-mono text-[11px] font-bold text-[#004c3f]">
                             {shipment.trackingNumber}
                           </span>
-                          <CopyButton value={shipment.trackingNumber} label="Sao chép tracking" />
-                        </div>
+                        </HoverCopy>
                       ) : (
-                        <span className="text-slate-400 text-xs">Chờ tạo tracking</span>
+                        <span className="text-xs text-[#8c9196]">Chờ tracking</span>
                       )}
                     </td>
 
-                    {/* Shipping Method (Amazon Ship Method) */}
-                    <td className="px-3.5 py-2.5">
-                      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 border border-emerald-200 font-mono">
-                        {shipment.shippingMethod ?? (shipment.carrierName === "USPS" || shipment.carrierCode === "VIETTEL_POST" ? "USPS First Class" : "Standard")}
-                      </span>
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-3.5 py-2.5 text-center">
-                      <ShipmentStatus shipment={shipment} />
-                    </td>
-
-                    {/* Portal Sync State */}
-                    <td className="px-3.5 py-2.5">
-                      {shipment.portalTrackingSyncState === "SYNCED" ? (
-                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 border border-emerald-200">
-                          Đã sync Etsy
-                        </span>
-                      ) : shipment.portalTrackingSyncState === "FAILED" ? (
-                        <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 border border-rose-200">
-                          Lỗi sync
-                        </span>
-                      ) : (
-                        <span className="text-slate-400 text-[11px]">Chưa sync</span>
-                      )}
+                    {/* Status & Portal Sync */}
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-center">
+                      <div className="inline-flex flex-col items-center gap-1">
+                        <ShipmentStatus shipment={shipment} />
+                        {shipment.portalTrackingSyncState === "SYNCED" ? (
+                          <span className="rounded-full border border-[#aee9d1] bg-[#e3f1df] px-2 py-0.5 text-[10px] font-semibold text-[#004c3f]">
+                            Đã sync Etsy
+                          </span>
+                        ) : shipment.portalTrackingSyncState === "FAILED" ? (
+                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700">
+                            Lỗi sync
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
 
                     {/* Ship Date & Created Time */}
-                    <td className="px-3.5 py-2.5">
-                      <span className="font-mono font-bold text-slate-800 text-[11px] block">
-                        {shipment.actualShipAt ? formatAmazonDate(shipment.actualShipAt) : "Chưa xác nhận gửi"}
+                    <td className="whitespace-nowrap px-3.5 py-2.5">
+                      <span className="block font-mono text-[11px] font-semibold text-[#202223]">
+                        {shipment.actualShipAt ? formatAmazonDate(shipment.actualShipAt) : "Chưa gửi"}
                       </span>
-                      <span className="text-[10px] text-slate-400 block">
+                      <span className="block text-[10px] text-[#8c9196]">
                         Tạo: {formatDate(shipment.createdAt)}
                       </span>
                     </td>
 
                     {/* Actions */}
-                    <td className="px-3.5 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <td className="whitespace-nowrap px-3.5 py-2.5 text-right">
+                      <div className="inline-flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>
                         {shipment.labelUrl && shipment.status !== "CANCELLED" && (
                           <a
-                            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900"
+                            className="inline-flex h-7 items-center gap-1 rounded-md border border-[#c9cccf] bg-white px-2.5 text-[11px] font-medium text-[#4a4a4a] shadow-sm hover:bg-[#f6f6f7] hover:text-[#202223]"
                             href={shipment.labelUrl}
                             rel="noreferrer"
                             target="_blank"
@@ -403,7 +398,7 @@ export function ShipmentsTable({
                         )}
                         {!!shipment.history?.length && (
                           <button type="button" aria-expanded={!!expandedHistory[shipment.orderId]} aria-controls={`history-${shipment.orderId}`}
-                            className="rounded-md border border-slate-300 px-2 py-1 text-xs font-medium hover:bg-slate-50 focus-visible:ring-2 focus-visible:ring-[#008060]"
+                            className="h-7 rounded-md border border-[#c9cccf] bg-white px-2 text-[11px] font-medium text-[#4a4a4a] hover:bg-[#f6f6f7] focus-visible:ring-2 focus-visible:ring-[#008060]"
                             onClick={() => setExpandedHistory(current => ({...current, [shipment.orderId]: !current[shipment.orderId]}))}>
                             Lịch sử ({shipment.history.length})
                           </button>
@@ -419,7 +414,7 @@ export function ShipmentsTable({
                     </td>
                   </tr>
                   {expandedHistory[shipment.orderId] && !!shipment.history?.length && (
-                    <tr id={`history-${shipment.orderId}`}><td colSpan={8} className="bg-slate-50">
+                    <tr id={`history-${shipment.orderId}`}><td colSpan={6} className="bg-[#f6f6f7]">
                       <ShipmentHistory shipments={shipment.history} onSelect={onShipmentSelect} />
                     </td></tr>
                   )}
@@ -430,18 +425,18 @@ export function ShipmentsTable({
           </div>
 
           {/* Table Footer */}
-          <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-[#e1e3e5] bg-[#f6f6f7] px-4 py-2.5 text-xs text-[#6d7175] sm:flex-row sm:items-center sm:justify-between">
             <span>
               Hiển thị{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {(pagination.page - 1) * pagination.pageSize + 1}
               </span>
               –
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {Math.min(pagination.page * pagination.pageSize, pagination.totalItems)}
               </span>{" "}
               trong{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {pagination.totalItems}
               </span>{" "}
               đơn hàng
@@ -455,7 +450,7 @@ export function ShipmentsTable({
               >
                 Trước
               </Button>
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-[#4a4a4a]">
                 Trang {pagination.page} / {pagination.totalPages || 1}
               </span>
               <Button
@@ -492,8 +487,4 @@ function formatDate(value: string | null | undefined) {
     hour: "2-digit",
     minute: "2-digit",
   }).format(date);
-}
-
-function isCarrierSyncing(value: boolean) {
-  return value;
 }

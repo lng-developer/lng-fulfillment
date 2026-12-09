@@ -1,10 +1,10 @@
 "use client";
-import { dismissOnBackdrop } from "@/lib/modal-backdrop";
 
-import { AlertTriangle, Loader2, X } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useFocusTrap } from "@/lib/use-focus-trap";
+import { Button } from "./Button";
+import { Modal } from "./Modal";
 import { WarningBox } from "./WarningBox";
 
 export function ConfirmationModal({
@@ -35,10 +35,6 @@ export function ConfirmationModal({
       typedValue === requireTypedConfirmation) &&
     (!requireCheckbox || checked) &&
     !isPending;
-  const trapRef = useFocusTrap<HTMLDivElement>(
-    true,
-    isPending ? undefined : onCancel,
-  );
 
   async function confirm() {
     if (!canConfirm || pendingRef.current) {
@@ -55,113 +51,84 @@ export function ConfirmationModal({
     }
   }
 
-  return (
-    <div
-      aria-modal="true"
-      onMouseDown={(event) => dismissOnBackdrop(event, onCancel, isPending)}
-      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-sm"
-      role="dialog"
-    >
-      <div
-        className="w-full max-w-[480px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
-        ref={trapRef}
+  const icon =
+    variant !== "default" ? (
+      <span
+        className={cn(
+          "grid h-8 w-8 shrink-0 place-items-center rounded-lg border",
+          variant === "danger"
+            ? "border-rose-200 bg-rose-50 text-rose-600"
+            : "border-amber-200 bg-amber-50 text-amber-600",
+        )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 bg-slate-50/80 px-5 py-4">
-          <div className="flex gap-3">
-            {variant !== "default" ? (
-              <span
-                className={cn(
-                  "grid h-8 w-8 shrink-0 place-items-center rounded-lg border",
-                  variant === "danger"
-                    ? "bg-rose-50 text-rose-600 border-rose-200"
-                    : "bg-amber-50 text-amber-600 border-amber-200",
-                )}
-              >
-                <AlertTriangle className="h-4 w-4" aria-hidden />
-              </span>
-            ) : null}
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">
-                {title}
-              </h2>
-              <p className="mt-0.5 text-xs text-slate-500">{description}</p>
-            </div>
-          </div>
-          <button
-            className="rounded-md border border-slate-200 bg-white p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            disabled={isPending}
-            onClick={onCancel}
-            type="button"
-          >
-            <X className="h-4 w-4" aria-hidden />
-            <span className="sr-only">Đóng</span>
-          </button>
-        </div>
+        <AlertTriangle className="h-4 w-4" aria-hidden />
+      </span>
+    ) : undefined;
 
-        <div className="grid gap-4 px-5 py-4">
-          {variant === "live" ? (
-            <WarningBox
-              message="Thao tác này sẽ gọi trực tiếp hệ thống đối tác vận chuyển. Vui lòng kiểm tra kỹ trước khi xác nhận."
-              variant="danger"
-            />
-          ) : null}
-
-          {requireCheckbox ? (
-            <label className="flex items-start gap-2.5 text-xs text-slate-600">
-              <input
-                checked={checked}
-                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
-                onChange={(event) => setChecked(event.target.checked)}
-                type="checkbox"
-              />
-              <span>{requireCheckbox}</span>
-            </label>
-          ) : null}
-
-          {requireTypedConfirmation ? (
-            <label className="grid gap-1.5 text-xs font-medium text-slate-700">
-              Nhập chữ{" "}
-              <span className="font-mono text-xs text-[#004c3f] font-semibold">
-                {requireTypedConfirmation}
-              </span>
-              <input
-                className="h-9 rounded-md border border-slate-300 bg-white px-3 font-mono text-xs text-slate-900 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
-                onChange={(event) => setTypedValue(event.target.value)}
-                value={typedValue}
-              />
-            </label>
-          ) : null}
-        </div>
-
-        <div className="flex justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5">
-          <button
+  return (
+    <Modal
+      disabled={isPending}
+      footer={
+        <>
+          <Button
             autoFocus
-            className="h-9 rounded-md border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50 hover:text-slate-900"
             data-autofocus="true"
             disabled={isPending}
             onClick={onCancel}
-            type="button"
+            variant="secondary"
           >
             Hủy bỏ
-          </button>
-          <button
-            className={cn(
-              "inline-flex h-9 items-center gap-2 rounded-md border px-4 text-xs font-medium text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-50",
-              variant === "danger" || variant === "live"
-                ? "border-rose-600 bg-rose-600 hover:bg-rose-700"
-                : "border-[#008060] bg-[#008060] hover:bg-[#006e52]",
-            )}
+          </Button>
+          <Button
             disabled={!canConfirm}
+            isLoading={isPending}
             onClick={confirm}
-            type="button"
+            variant={variant === "danger" || variant === "live" ? "danger" : "primary"}
           >
-            {isPending ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />
-            ) : null}
             {isPending ? "Đang xử lý..." : confirmLabel}
-          </button>
-        </div>
+          </Button>
+        </>
+      }
+      icon={icon}
+      onClose={onCancel}
+      size="md"
+      subtitle={description}
+      title={title}
+    >
+      <div className="grid gap-4">
+        {variant === "live" ? (
+          <WarningBox
+            message="Thao tác này sẽ gọi trực tiếp hệ thống đối tác vận chuyển. Vui lòng kiểm tra kỹ trước khi xác nhận."
+            variant="danger"
+          />
+        ) : null}
+
+        {requireCheckbox ? (
+          <label className="flex items-start gap-2.5 text-xs text-[#4a4a4a]">
+            <input
+              checked={checked}
+              className="mt-0.5 h-4 w-4 rounded border-[#c9cccf] text-[#008060] focus:ring-[#008060]"
+              onChange={(event) => setChecked(event.target.checked)}
+              type="checkbox"
+            />
+            <span>{requireCheckbox}</span>
+          </label>
+        ) : null}
+
+        {requireTypedConfirmation ? (
+          <label className="grid gap-1.5 text-xs font-medium text-[#4a4a4a]">
+            Nhập chữ{" "}
+            <span className="font-mono text-xs font-semibold text-[#004c3f]">
+              {requireTypedConfirmation}
+            </span>
+            <input
+              className="h-9 rounded-lg border border-[#c9cccf] bg-white px-3 font-mono text-xs text-[#202223] focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060]"
+              onChange={(event) => setTypedValue(event.target.value)}
+              value={typedValue}
+            />
+          </label>
+        ) : null}
       </div>
-    </div>
+    </Modal>
   );
 }

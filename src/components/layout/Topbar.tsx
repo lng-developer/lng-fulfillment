@@ -11,6 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/orders": "Đơn hàng",
   "/shipments": "Vận đơn & Tracking",
   "/shipping-costs": "Chi phí vận chuyển",
+  "/shipped-products": "Thống kê sản phẩm",
   "/order-lookup": "Tra cứu đơn",
   "/settings": "Cài đặt kho & tài khoản",
   "/platform": "Quản trị hệ thống",
@@ -35,7 +36,7 @@ export function Topbar() {
             <Boxes className="h-4 w-4" />
           </span>
           <span className="hidden text-sm font-bold tracking-tight text-white sm:inline">
-            LNG Fulfillment
+            Fulfillment Platform
           </span>
         </Link>
         <span className="hidden text-[#5c5f62] sm:inline">/</span>

@@ -171,7 +171,7 @@ export function OrdersFilterBar({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Pill Toggle: Chờ gửi VP */}
+            {/* Pill Toggle: Chờ gửi vận đơn */}
             <button
               aria-pressed={pendingVp}
               className={cn(
@@ -184,7 +184,7 @@ export function OrdersFilterBar({
               type="button"
             >
               <Truck className="h-3.5 w-3.5" />
-              Chờ gửi VP
+              Chờ gửi vận đơn
             </button>
 
             {/* Pill Toggle: Có lỗi vận đơn */}

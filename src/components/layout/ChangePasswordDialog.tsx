@@ -1,14 +1,15 @@
 "use client";
-import { dismissOnBackdrop } from "@/lib/modal-backdrop";
 
 import { Eye, EyeOff } from "lucide-react";
 import { FormEvent, useId, useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { changePassword } from "@/lib/api/auth";
 import { getErrorMessage } from "@/lib/api/base";
 import { toastError, toastSuccess } from "@/lib/toast";
-import { useFocusTrap } from "@/lib/use-focus-trap";
 
 export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
+  const formId = useId();
   const currentPasswordId = useId();
   const newPasswordId = useId();
   const confirmPasswordId = useId();
@@ -19,10 +20,6 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   const [showPasswords, setShowPasswords] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
-  const trapRef = useFocusTrap<HTMLFormElement>(
-    true,
-    isPending ? undefined : onClose,
-  );
 
   function clearPasswordFields() {
     setCurrentPassword("");
@@ -67,100 +64,87 @@ export function ChangePasswordDialog({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div
-      aria-modal="true"
-      onMouseDown={(event) => dismissOnBackdrop(event, onClose, isPending)}
-      className="fixed inset-0 z-50 grid place-items-center bg-slate-900/40 p-4 backdrop-blur-sm"
-      role="dialog"
+    <Modal
+      disabled={isPending}
+      footer={
+        <>
+          <Button disabled={isPending} onClick={onClose} variant="secondary">
+            Hủy
+          </Button>
+          <Button
+            form={formId}
+            isLoading={isPending}
+            type="submit"
+            variant="primary"
+          >
+            {isPending ? "Đang cập nhật..." : "Lưu mật khẩu"}
+          </Button>
+        </>
+      }
+      onClose={onClose}
+      size="sm"
+      subtitle="Mật khẩu mới phải có độ dài tối thiểu 12 ký tự."
+      title="Đổi mật khẩu"
     >
       <form
         aria-describedby={error ? errorId : undefined}
         autoComplete="off"
-        className="w-full max-w-[440px] overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xl"
+        className="grid gap-3.5"
+        id={formId}
         noValidate
         onSubmit={submit}
-        ref={trapRef}
       >
-        <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-4">
-          <h2 className="text-sm font-semibold text-slate-900">
-            Đổi mật khẩu
-          </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
-            Mật khẩu mới phải có độ dài tối thiểu 12 ký tự.
-          </p>
-        </div>
+        <PasswordField
+          disabled={isPending}
+          id={currentPasswordId}
+          label="Mật khẩu hiện tại"
+          onChange={setCurrentPassword}
+          show={showPasswords}
+          value={currentPassword}
+        />
+        <PasswordField
+          autoComplete="new-password"
+          disabled={isPending}
+          id={newPasswordId}
+          label="Mật khẩu mới"
+          onChange={setNewPassword}
+          show={showPasswords}
+          value={newPassword}
+        />
+        <PasswordField
+          autoComplete="new-password"
+          disabled={isPending}
+          id={confirmPasswordId}
+          label="Xác nhận mật khẩu mới"
+          onChange={setConfirmPassword}
+          show={showPasswords}
+          value={confirmPassword}
+        />
+        <button
+          className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#008060] hover:text-[#004c3f]"
+          disabled={isPending}
+          onClick={() => setShowPasswords((value) => !value)}
+          type="button"
+        >
+          {showPasswords ? (
+            <EyeOff className="h-3.5 w-3.5" aria-hidden />
+          ) : (
+            <Eye className="h-3.5 w-3.5" aria-hidden />
+          )}
+          {showPasswords ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+        </button>
 
-        <div className="grid gap-3.5 px-5 py-5">
-          <PasswordField
-            disabled={isPending}
-            id={currentPasswordId}
-            label="Mật khẩu hiện tại"
-            onChange={setCurrentPassword}
-            show={showPasswords}
-            value={currentPassword}
-          />
-          <PasswordField
-            autoComplete="new-password"
-            disabled={isPending}
-            id={newPasswordId}
-            label="Mật khẩu mới"
-            onChange={setNewPassword}
-            show={showPasswords}
-            value={newPassword}
-          />
-          <PasswordField
-            autoComplete="new-password"
-            disabled={isPending}
-            id={confirmPasswordId}
-            label="Xác nhận mật khẩu mới"
-            onChange={setConfirmPassword}
-            show={showPasswords}
-            value={confirmPassword}
-          />
-          <button
-            className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-[#008060] hover:text-[#004c3f]"
-            disabled={isPending}
-            onClick={() => setShowPasswords((value) => !value)}
-            type="button"
+        {error ? (
+          <div
+            className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+            id={errorId}
+            role="alert"
           >
-            {showPasswords ? (
-              <EyeOff className="h-3.5 w-3.5" aria-hidden />
-            ) : (
-              <Eye className="h-3.5 w-3.5" aria-hidden />
-            )}
-            {showPasswords ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-          </button>
-
-          {error ? (
-            <div
-              className="rounded-md border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
-              id={errorId}
-              role="alert"
-            >
-              {error}
-            </div>
-          ) : null}
-        </div>
-
-        <div className="flex justify-end gap-2.5 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5">
-          <button
-            className="h-9 rounded-md border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-            disabled={isPending}
-            onClick={onClose}
-            type="button"
-          >
-            Hủy
-          </button>
-          <button
-            className="inline-flex h-9 items-center justify-center rounded-md border border-[#008060] bg-[#008060] px-4 text-xs font-medium text-white shadow-sm hover:bg-[#006e52] disabled:cursor-not-allowed disabled:opacity-50"
-            disabled={isPending}
-            type="submit"
-          >
-            {isPending ? "Đang cập nhật..." : "Lưu mật khẩu"}
-          </button>
-        </div>
+            {error}
+          </div>
+        ) : null}
       </form>
-    </div>
+    </Modal>
   );
 }
 
@@ -182,11 +166,11 @@ function PasswordField({
   value: string;
 }) {
   return (
-    <label className="grid gap-1.5 text-xs font-medium text-slate-700">
+    <label className="grid gap-1.5 text-xs font-medium text-[#4a4a4a]">
       <span>{label}</span>
       <input
         autoComplete={autoComplete}
-        className="h-9 rounded-md border border-slate-300 bg-white px-3 text-xs text-slate-900 shadow-sm placeholder:text-slate-400 focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060] disabled:cursor-not-allowed disabled:opacity-50"
+        className="h-9 rounded-lg border border-[#c9cccf] bg-white px-3 text-xs text-[#202223] shadow-sm placeholder:text-[#8c9196] focus:border-[#008060] focus:outline-none focus:ring-1 focus:ring-[#008060] disabled:cursor-not-allowed disabled:opacity-50"
         disabled={disabled}
         id={id}
         onChange={(event) => onChange(event.target.value)}

@@ -800,7 +800,7 @@ function hasAnyPortalMetadataValue(metadata: OrderPortalMetadata) {
   });
 }
 
-function buildCustomizationOptions(
+export function buildCustomizationOptions(
   value: Prisma.JsonValue | null,
 ): PortalCustomizationOption[] {
   if (value === null || value === undefined) {
@@ -965,7 +965,7 @@ function buildPortalFileLinks(value: Prisma.JsonValue | null): PortalFileLinks {
   return links;
 }
 
-function buildPortalCostCenter(
+export function buildPortalCostCenter(
   value: Prisma.JsonValue | null,
 ): PortalCostCenterSummary | null {
   const record = asRecord(value);
@@ -1028,7 +1028,7 @@ function buildPortalListingPsd(value: unknown) {
   return Object.values(psd).some((entry) => entry !== null) ? psd : null;
 }
 
-function asRecord(value: unknown): Record<string, Prisma.JsonValue> | null {
+export function asRecord(value: unknown): Record<string, Prisma.JsonValue> | null {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     return null;
   }

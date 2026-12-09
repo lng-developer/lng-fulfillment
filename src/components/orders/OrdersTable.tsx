@@ -9,10 +9,18 @@ import { VpBatchShipModal } from "./VpBatchShipModal";
 import { PrintLabelModal } from "./PrintLabelModal";
 import { OrdersFilterBar } from "./OrdersFilterBar";
 import {
+  hasGkeShipment,
+  isVpPrintableOrder,
+  resolveCarrierBatchActions,
+  resolveCarrierMenuActions,
   resolveCarrierRowActions,
   type CarrierActionKind,
+  type CarrierBatchActionKind,
+  type CarrierMenuAction,
+  type CarrierMenuActionKind,
 } from "./adapters/carrierActionAdapter";
 import {
+  AlertCircle,
   CheckCircle2,
   ChevronDown,
   Download,
@@ -24,9 +32,9 @@ import {
   Truck,
 } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { CopyButton } from "@/components/ui/CopyButton";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
+import { HoverCopy } from "@/components/ui/HoverCopy";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { getErrorMessage } from "@/lib/api/base";
@@ -700,13 +708,44 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
             )}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            {can.shipOrder(role) && <>
-              <Button size="sm" variant="primary" leftIcon={<Truck className="h-3.5 w-3.5" />} disabled={vpFlow.running || !shipEligibleOrders.length} onClick={() => setShowVpBatchModal(true)}>
-                Gửi VP ({shipEligibleOrders.length})
-              </Button>
-              <Button size="sm" variant="secondary" leftIcon={<Printer className="h-3.5 w-3.5" />} disabled={vpFlow.running || selectedOrders.length > 10 || !selectedOrders.some(o => o.latestCarrierCode === "VIETTEL_POST" && o.latestShipmentId && !["CANCELLED","FAILED_CREATE"].includes(o.latestShipmentStatus ?? ""))}
-                onClick={() => void vpFlow.resume(selectedOrders.filter(o => o.latestCarrierCode === "VIETTEL_POST" && o.latestShipmentId && !["CANCELLED","FAILED_CREATE"].includes(o.latestShipmentStatus ?? "")).map(o => ({orderId:o.id,orderNumber:o.orderNumber || o.externalOrderId,shipmentId:o.latestShipmentId!,state:"waiting"})), "single", true)}>Lấy / In nhãn</Button>
-            </>}
+            {resolveCarrierBatchActions({
+              canShip: can.shipOrder(role),
+              shipEligibleCount: shipEligibleOrders.length,
+              selectedOrders,
+              vpRunning: vpFlow.running,
+            }).map((action) => {
+              const runBatch = (kind: CarrierBatchActionKind) => {
+                if (kind === "batch_ship_vp") setShowVpBatchModal(true);
+                else if (kind === "batch_ship_yun") setShowBatchModal(true);
+                else if (kind === "batch_print_vp") {
+                  void vpFlow.resume(
+                    selectedOrders
+                      .filter(isVpPrintableOrder)
+                      .map((o) => ({
+                        orderId: o.id,
+                        orderNumber: o.orderNumber || o.externalOrderId,
+                        shipmentId: o.latestShipmentId!,
+                        state: "waiting",
+                      })),
+                    "single",
+                    true,
+                  );
+                }
+              };
+              const Icon = action.icon === "printer" ? Printer : Truck;
+              return (
+                <Button
+                  key={action.key}
+                  size="sm"
+                  variant={action.variant}
+                  leftIcon={<Icon className="h-3.5 w-3.5" />}
+                  disabled={action.disabled}
+                  onClick={() => runBatch(action.kind)}
+                >
+                  {action.label}
+                </Button>
+              );
+            })}
             {can.qcOrder(role) && qcEligibleOrders.length > 0 && (
               <Button
                 className="h-8 bg-emerald-600 text-xs text-white hover:bg-emerald-700"
@@ -715,16 +754,6 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                 size="sm"
               >
                 QC Pass hàng loạt ({qcEligibleOrders.length})
-              </Button>
-            )}
-            {can.shipOrder(role) && shipEligibleOrders.length > 0 && (
-              <Button
-                leftIcon={<Truck className="h-3.5 w-3.5" />}
-                onClick={() => setShowBatchModal(true)}
-                size="sm"
-                variant="secondary"
-              >
-                Gửi Yun ({shipEligibleOrders.length})
               </Button>
             )}
             <Button
@@ -758,8 +787,8 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
       ) : (
         <div className="overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-slate-200 text-left">
-              <thead className="bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+            <table className="min-w-full divide-y divide-[#e1e3e5] text-left">
+              <thead className="bg-[#f6f6f7] text-[11px] font-semibold uppercase tracking-wider text-[#6d7175]">
                 <tr>
                   <th className="w-10 px-3.5 py-2.5">
                     <input
@@ -769,7 +798,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                       }
                       aria-label="Chọn tối đa 10 đơn trên trang"
                       title="Chọn tối đa 10 đơn trên trang này"
-                      className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
+                      className="h-4 w-4 rounded border-[#c9cccf] text-[#008060] focus:ring-[#008060]"
                       onChange={(e) => {
                         if (e.target.checked) selectAll();
                         else clearSelection();
@@ -778,7 +807,6 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                     />
                   </th>
                   <th className="px-3.5 py-2.5">Mã đơn & Kênh</th>
-                  <th className="px-3.5 py-2.5">Người nhận & Điểm đến</th>
                   <th className="px-3.5 py-2.5">Sản phẩm</th>
                   <th className="px-3.5 py-2.5 text-center">Trạng thái</th>
                   <th className="px-3.5 py-2.5">Mã Tracking</th>
@@ -786,7 +814,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                   <th className="px-3.5 py-2.5 text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 text-xs text-slate-700">
+              <tbody className="divide-y divide-[#f1f2f4] text-xs text-[#4a4a4a]">
                 {orders.map((order) => {
                   const isExpanded = expandedRows[order.id] ?? false;
                   const isSelected = selectedIds.has(order.id);
@@ -817,7 +845,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                     (typeof firstShipment?.id === "string" ? firstShipment.id : null);
                   const pendingAction = pendingOrderActions[order.id] ?? (vpFlow.running && vpFlow.jobs.some(j => j.orderId === order.id && ["queued","sending"].includes(j.state)) ? "ship" : null);
                   const isMenuOpen = activeMenuOrderId === order.id;
-                  const rowResolution = resolveCarrierRowActions(order, {
+                  const actionContext = {
                     canShip: can.shipOrder(role),
                     canQc: can.qcOrder(role),
                     isBusy: Boolean(pendingAction),
@@ -825,7 +853,28 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                     hasLabel: Boolean(labelUrl),
                     hasTracking: Boolean(tracking),
                     latestShipmentId,
+                  };
+                  const rowResolution = resolveCarrierRowActions(order, actionContext);
+                  const menuActions = resolveCarrierMenuActions(order, {
+                    ...actionContext,
+                    canSyncTracking: can.syncTracking(role),
+                    canCancelOrder: can.cancelOrder(role),
+                    canCancelYun: can.cancelYun(role),
                   });
+                  const menuToneClass: Record<CarrierMenuAction["tone"], string> = {
+                    default: "text-[#4a4a4a] hover:bg-[#f6f6f7]",
+                    success: "font-medium text-emerald-700 hover:bg-emerald-50",
+                    danger: "text-rose-600 hover:bg-rose-50",
+                  };
+                  const runMenuAction = (kind: CarrierMenuActionKind) => {
+                    setActiveMenuOrderId(null);
+                    if (kind === "qc_pass") void handleQcPass([order.id]);
+                    else if (kind === "sync_vp" && latestShipmentId) {
+                      void handleSyncVp(order.id, latestShipmentId);
+                    } else if (kind === "cancel_order") setCancelOrderTarget(order);
+                    else if (kind === "cancel_yun") setCancelTarget(order);
+                    else if (kind === "reset_order") setResetTarget(order);
+                  };
                   const actionIconMap: Record<CarrierActionKind, typeof Eye> = {
                     view_shipment: Eye,
                     print_label: Printer,
@@ -856,7 +905,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                             disabled={!isSelected && selectedIds.size >= 10}
                             aria-label={`Chọn đơn ${order.orderNumber ?? order.externalOrderId}`}
                             title={!isSelected && selectedIds.size >= 10 ? "Đã chọn đủ 10 đơn. Bỏ chọn một đơn để chọn đơn khác." : undefined}
-                            className="h-4 w-4 rounded border-slate-300 text-[#008060] focus:ring-[#008060]"
+                            className="h-4 w-4 rounded border-[#c9cccf] text-[#008060] focus:ring-[#008060]"
                             onChange={() => toggleSelect(order.id)}
                             type="checkbox"
                           />
@@ -865,45 +914,34 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                         {/* Order ID & Source */}
                         <td className="px-3.5 py-2.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="font-mono font-bold text-slate-900">
-                              #{order.orderNumber ?? order.externalOrderId}
-                            </span>
-                            <CopyButton value={order.orderNumber ?? order.externalOrderId} label="Sao chép mã đơn" />
-                            <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">
+                            <HoverCopy
+                              align="left"
+                              copyLabel="Sao chép mã đơn"
+                              copyValue={order.orderNumber ?? order.externalOrderId}
+                            >
+                              <span className="font-mono font-bold text-[#202223]">
+                                #{order.orderNumber ?? order.externalOrderId}
+                              </span>
+                            </HoverCopy>
+                            <span className="rounded bg-[#f1f2f4] px-1.5 py-0.5 text-[10px] font-semibold text-[#4a4a4a] uppercase">
                               {order.sourceChannel || "Manual"}
                             </span>
                           </div>
                           {order.shopName && (
-                            <span className="text-[11px] text-slate-400 block truncate max-w-[150px]">
+                            <span className="text-[11px] text-[#8c9196] block truncate max-w-[150px]">
                               {order.shopName}
                             </span>
                           )}
                         </td>
 
-                        {/* Recipient & Country */}
-                        <td className="px-3.5 py-2.5">
-                          <div className="font-medium text-slate-800">
-                            {order.recipientName || "Chưa có tên"}
-                          </div>
-                          <div className="flex items-center gap-1 text-[11px] text-slate-500">
-                            <span className="font-mono font-semibold text-slate-700">
-                              {countryFlag(order.destinationCountry)}{" "}
-                              {order.destinationCountry}
-                            </span>
-                            {order.destinationCity && (
-                              <span>• {order.destinationCity}</span>
-                            )}
-                          </div>
-                        </td>
-
                         {/* Items */}
                         <td className="px-3.5 py-2.5">
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-slate-700">
+                            <span className="rounded-full bg-[#f1f2f4] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#4a4a4a]">
                               {order.totalQuantity} món
                             </span>
                             {order.firstSku && (
-                              <span className="font-mono text-[11px] text-slate-500 truncate max-w-[120px]">
+                              <span className="font-mono text-[11px] text-[#6d7175] truncate max-w-[120px]">
                                 {order.firstSku}
                               </span>
                             )}
@@ -912,9 +950,17 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
 
                         {/* Status */}
                         <td className="px-3.5 py-2.5 text-center">
-                          <StatusBadge status={order.status} />
-                          {(order.latestShipmentIssue || order.latestShipmentStatus === "EXCEPTION") && (
-                            <div className="mt-1 text-xs font-medium text-rose-700" role="status">{order.latestShipmentIssue || "Vận đơn có lỗi — cần kiểm tra hãng vận chuyển"}</div>
+                          {(order.latestShipmentIssue || order.latestShipmentStatus === "EXCEPTION") ? (
+                            <HoverCopy
+                              copyLabel="Sao chép lỗi"
+                              copyValue={order.latestShipmentIssue || "Vận đơn có lỗi — cần kiểm tra hãng vận chuyển"}
+                              tone="danger"
+                            >
+                              <StatusBadge status={order.status} />
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#d72c0d]" aria-hidden />
+                            </HoverCopy>
+                          ) : (
+                            <StatusBadge status={order.status} />
                           )}
                         </td>
 
@@ -922,10 +968,11 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                         <td className="px-3.5 py-2.5">
                           {tracking ? (
                             <div className="flex items-center gap-1.5 flex-wrap">
-                              <span className="font-mono font-semibold text-slate-800 text-[11px]">
-                                {tracking}
-                              </span>
-                              <CopyButton value={tracking} label="Sao chép tracking" />
+                              <HoverCopy copyLabel="Sao chép tracking" copyValue={tracking}>
+                                <span className="font-mono font-semibold text-[#202223] text-[11px]">
+                                  {tracking}
+                                </span>
+                              </HoverCopy>
                               {(order.latestCarrierAccountId === "cmwjc0l9q0001iq1sse3mzemj" ||
                                 labelUrl?.includes(".stg.") ||
                                 order.latestLabelUrl?.includes(".stg.")) ? (
@@ -939,12 +986,12 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                               )}
                             </div>
                           ) : (
-                            <span className="text-slate-400 text-xs">-</span>
+                            <span className="text-[#8c9196] text-xs">-</span>
                           )}
                         </td>
 
                         {/* Received Time */}
-                        <td className="px-3.5 py-2.5 text-[11px] text-slate-500">
+                        <td className="px-3.5 py-2.5 text-[11px] text-[#6d7175]">
                           {relativeTime(order.receivedAt)}
                         </td>
 
@@ -990,8 +1037,8 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                             <button
                               aria-label="Xem chi tiết đơn hàng"
                               className={cn(
-                                "h-8 w-8 rounded-md border border-slate-200 bg-white text-slate-500 shadow-sm transition-colors hover:bg-slate-50 hover:text-slate-800 flex items-center justify-center",
-                                isExpanded ? "bg-slate-100" : "",
+                                "h-8 w-8 rounded-md border border-[#e1e3e5] bg-white text-[#6d7175] shadow-sm transition-colors hover:bg-[#f6f6f7] hover:text-[#202223] flex items-center justify-center",
+                                isExpanded ? "bg-[#f1f2f4]" : "",
                               )}
                               onClick={() => toggleRow(order.id)}
                               type="button"
@@ -1009,7 +1056,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                               <button
                                 aria-label="Tùy chọn khác"
                                 aria-expanded={isMenuOpen}
-                                className="h-8 w-8 rounded-md border border-slate-200 bg-white text-slate-400 shadow-sm hover:bg-slate-50 hover:text-slate-700 flex items-center justify-center"
+                                className="h-8 w-8 rounded-md border border-[#e1e3e5] bg-white text-[#8c9196] shadow-sm hover:bg-[#f6f6f7] hover:text-[#4a4a4a] flex items-center justify-center"
                                 onClick={(event) => {
                                   const rect = event.currentTarget.getBoundingClientRect();
                                   menuTriggerRef.current = event.currentTarget;
@@ -1029,54 +1076,23 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                                     className="fixed inset-0 z-20"
                                     onClick={() => setActiveMenuOrderId(null)}
                                   />
-                                  <div className="fixed z-30 w-44 rounded-lg border border-slate-200 bg-white p-1 text-xs shadow-dropdown text-left"
+                                  <div className="fixed z-30 w-44 rounded-lg border border-[#e1e3e5] bg-white p-1 text-xs shadow-dropdown text-left"
                                     style={{ top: menuPosition.top, left: menuPosition.left,
                                       transform: menuPosition.above ? "translateY(-100%)" : undefined }}>
-                                    {can.qcOrder(role) &&
-                                      (order.status === "RECEIVED" ||
-                                        order.status === "ON_HOLD") && (
-                                        <button
-                                          className="w-full rounded px-2.5 py-1.5 text-left font-medium text-emerald-700 hover:bg-emerald-50"
-                                          onClick={() => {
-                                            setActiveMenuOrderId(null);
-                                            void handleQcPass([order.id]);
-                                          }}
-                                          type="button"
-                                        >
-                                          QC Pass (Sẵn sàng ship)
-                                        </button>
-                                      )}
-                                    {hasVpShipment && can.syncTracking(role) && <button type="button" disabled={Boolean(pendingAction) || vpFlow.running} className="w-full rounded px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-50" onClick={() => {setActiveMenuOrderId(null);void handleSyncVp(order.id,latestShipmentId!);}}>Đồng bộ lại VP</button>}
-                                    {can.cancelOrder(role) && order.status !== "CANCELLED" && (
-                                      <button type="button" disabled={Boolean(pendingAction)}
-                                        className="w-full rounded px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50 disabled:opacity-50"
-                                        onClick={() => { setActiveMenuOrderId(null); setCancelOrderTarget(order); }}>
-                                        Hủy đơn Fulfillment
-                                      </button>
-                                    )}
-                                    {can.cancelYun(role) && isShipped && order.latestCarrierCode === "YUNEXPRESS_OMS" && (
+                                    {menuActions.map((action) => (
                                       <button
-                                        className="w-full rounded px-2.5 py-1.5 text-left text-rose-600 hover:bg-rose-50"
-                                        onClick={() => {
-                                          setActiveMenuOrderId(null);
-                                          setCancelTarget(order);
-                                        }}
+                                        key={action.key}
                                         type="button"
+                                        disabled={action.disabled}
+                                        className={cn(
+                                          "w-full rounded px-2.5 py-1.5 text-left disabled:opacity-50",
+                                          menuToneClass[action.tone],
+                                        )}
+                                        onClick={() => runMenuAction(action.kind)}
                                       >
-                                        Hủy vận đơn Yun (30p)
+                                        {action.label}
                                       </button>
-                                    )}
-                                    {can.cancelYun(role) && ["CANCELLED", "IN_PROCESSING", "READY_TO_SHIP", "SHIPPED"].includes(order.status) && <button
-                                      disabled={Boolean(pendingAction)}
-                                      className="w-full rounded px-2.5 py-1.5 text-left text-slate-700 hover:bg-slate-50"
-                                      onClick={() => {
-                                        setActiveMenuOrderId(null);
-                                        setResetTarget(order);
-                                      }}
-                                      type="button"
-                                    >
-                                      Reset để gửi lại
-                                    </button>}
+                                    ))}
                                   </div>
                                 </>, document.body
                               )}
@@ -1088,7 +1104,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                       {/* Expandable Order Detail Panel */}
                       {isExpanded && (
                         <tr>
-                          <td className="p-0" colSpan={8}>
+                          <td className="p-0" colSpan={7}>
                             {detailErrors[order.id] ? (
                               <div className="p-4 bg-rose-50 border-b border-rose-200">
                                 <ErrorState message={detailErrors[order.id]} />
@@ -1110,18 +1126,18 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
           </div>
 
           {/* Table Footer Pagination */}
-          <div className="flex flex-col gap-3 border-t border-slate-200 bg-slate-50/60 px-4 py-2.5 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 border-t border-[#e1e3e5] bg-[#f6f6f7] px-4 py-2.5 text-xs text-[#6d7175] sm:flex-row sm:items-center sm:justify-between">
             <span>
               Hiển thị{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {(pagination.page - 1) * pagination.pageSize + 1}
               </span>
               –
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {Math.min(pagination.page * pagination.pageSize, pagination.totalItems)}
               </span>{" "}
               trong{" "}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-[#202223]">
                 {pagination.totalItems}
               </span>{" "}
               đơn hàng
@@ -1135,7 +1151,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
               >
                 Trước
               </Button>
-              <span className="text-xs text-slate-600">
+              <span className="text-xs text-[#4a4a4a]">
                 Trang {pagination.page} / {pagination.totalPages || 1}
               </span>
               <Button
@@ -1208,19 +1224,6 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
       )}
     </div>
   );
-}
-
-function countryFlag(countryCode: string | null | undefined) {
-  if (!countryCode || !/^[A-Za-z]{2}$/.test(countryCode)) {
-    return "";
-  }
-
-  const base = 127397;
-  return countryCode
-    .toUpperCase()
-    .split("")
-    .map((char) => String.fromCodePoint(char.charCodeAt(0) + base))
-    .join("");
 }
 
 function relativeTime(value: string | null | undefined) {
