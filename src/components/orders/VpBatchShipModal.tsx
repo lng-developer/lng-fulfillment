@@ -273,7 +273,7 @@ export function VpBatchShipModal({
               href="/settings?tab=vp-merchandise"
               target="_blank"
               rel="noopener noreferrer"
-              className="ml-auto text-xs text-indigo-700 underline"
+              className="ml-auto text-xs text-[#004c3f] underline"
             >
               Quản lý mapping SKU
             </a>
@@ -294,7 +294,7 @@ export function VpBatchShipModal({
                   type="button"
                   aria-pressed={filter === key}
                   onClick={() => setFilter(key)}
-                  className={`rounded px-3 py-2 text-xs ${filter === key ? "bg-indigo-50 font-semibold text-indigo-700" : "text-slate-600 hover:bg-slate-50"}`}
+                  className={`rounded px-3 py-2 text-xs ${filter === key ? "bg-[#e3f1df] font-semibold text-[#004c3f]" : "text-slate-600 hover:bg-slate-50"}`}
                 >
                   {label}
                 </button>
@@ -305,7 +305,7 @@ export function VpBatchShipModal({
                 type="button"
                 disabled={submitted}
                 onClick={() => setReloadKey((v) => v + 1)}
-                className="text-indigo-700"
+                className="text-[#004c3f]"
               >
                 Tải lại mapping
               </button>
@@ -416,7 +416,7 @@ export function VpBatchShipModal({
                   return (
                     <tr
                       key={order.id}
-                      className={`cursor-pointer border-t hover:bg-slate-50 ${selectedId === order.id ? "bg-indigo-50/60" : ""}`}
+                      className={`cursor-pointer border-t hover:bg-slate-50 ${selectedId === order.id ? "bg-[#e3f1df]/60" : ""}`}
                       onClick={() => setSelectedId(order.id)}
                     >
                       <td className="px-4 py-3">
@@ -425,7 +425,7 @@ export function VpBatchShipModal({
                           id={`vp-row-${order.id}`}
                           aria-label={`Chỉnh đơn ${order.externalOrderId}`}
                           aria-expanded={selectedId === order.id}
-                          className="whitespace-nowrap text-left font-medium text-indigo-700"
+                          className="whitespace-nowrap text-left font-medium text-[#004c3f]"
                           onClick={() => setSelectedId(order.id)}
                         >
                           {order.orderNumber || order.externalOrderId}
@@ -595,7 +595,7 @@ export function VpBatchShipModal({
           </p>
           <button
             type="button"
-            className="rounded-lg bg-indigo-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="rounded-lg bg-[#006e52] px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-40"
             disabled={
               loading ||
               submitted ||

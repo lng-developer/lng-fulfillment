@@ -1,8 +1,10 @@
 "use client";
 
 import type React from "react";
-import { AlertTriangle, X } from "lucide-react";
+import { AlertTriangle } from "lucide-react";
 import { useState } from "react";
+import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import type { OrderDetail, OrderListItem } from "@/types/orders";
 
 export function CancelYunModal({
@@ -24,80 +26,51 @@ export function CancelYunModal({
     order.carrierShipmentId ?? latestShipment?.carrierShipmentId ?? trackingNumber ?? "-";
 
   return (
-    <div
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-[rgba(26,29,58,0.4)] p-4 backdrop-blur-[2px]"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-      role="dialog"
-    >
-      <div className="w-full max-w-[480px] overflow-hidden rounded border border-[var(--border)] bg-[var(--bg-surface)] shadow-md">
-        <div className="flex items-start justify-between gap-4 border-b border-[var(--border)] bg-[var(--bg-surface2)] px-4 py-3.5">
-          <div className="flex items-center gap-3">
-            <span className="grid h-8 w-8 place-items-center rounded-sm bg-[var(--danger-bg)] text-[var(--danger)]">
-              <AlertTriangle className="h-4 w-4" aria-hidden />
-            </span>
-            <div>
-              <h2 className="text-sm font-semibold text-[var(--text-primary)]">
-                Cancel YunExpress shipment?
-              </h2>
-              <p className="mt-1 text-xs text-[var(--text-secondary)]">
-                This will request YunExpress to delete the current waybill.
-              </p>
-            </div>
-          </div>
-          <button
-            aria-label="Close cancel YunExpress modal"
-            className="h-[26px] w-[26px] rounded-xs border border-[var(--border)] bg-[var(--bg-surface)] p-1 text-[var(--text-muted)] hover:border-[#fca5a5] hover:bg-[var(--danger-bg)] hover:text-[var(--danger)] disabled:opacity-50"
-            onClick={onClose}
-            type="button"
-          >
-            <X className="h-4 w-4" aria-hidden />
-          </button>
-        </div>
-
-        <div className="grid gap-3 px-4 py-4">
-          <div className="rounded-sm border border-[var(--danger)] bg-[var(--danger-bg)] p-3 text-xs text-[var(--danger-text)]">
-            The order will be marked as CANCELLED if the carrier confirms.
-          </div>
-          <div className="grid gap-2 text-xs">
-            <InfoRow label="Order #" mono value={order.orderNumber ?? order.externalOrderId} />
-            <InfoRow label="Waybill" mono value={waybill} />
-            <InfoRow label="Tracking" mono value={trackingNumber ?? "-"} />
-          </div>
-        </div>
-
-        <div className="flex justify-end gap-3 border-t border-[var(--border)] bg-[var(--bg-surface2)] px-4 py-[11px]">
-          <button
+    <Modal
+      footer={
+        <>
+          <Button
             autoFocus
-            className="h-9 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-xs font-medium text-[var(--text-primary)] hover:border-[var(--brand-mid)] hover:bg-[var(--bg-surface2)] disabled:opacity-50"
             data-autofocus="true"
             onClick={onClose}
-            type="button"
+            variant="secondary"
           >
             Keep shipment
-          </button>
-          <button
-            className="inline-flex h-9 items-center gap-2 rounded-sm border border-[#b91c1c] bg-[var(--danger)] px-3 text-xs font-medium text-white hover:bg-[#b91c1c] disabled:cursor-not-allowed disabled:opacity-50"
+          </Button>
+          <Button
             disabled={hasConfirmed}
             onClick={() => {
-              if (hasConfirmed) {
-                return;
-              }
-
+              if (hasConfirmed) return;
               setHasConfirmed(true);
               onConfirm();
             }}
-            type="button"
+            variant="danger"
           >
             Cancel Yun shipment
-          </button>
+          </Button>
+        </>
+      }
+      icon={
+        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-rose-200 bg-[#fed3d1] text-[#d72c0d]">
+          <AlertTriangle className="h-4 w-4" aria-hidden />
+        </span>
+      }
+      onClose={onClose}
+      size="md"
+      subtitle="This will request YunExpress to delete the current waybill."
+      title="Cancel YunExpress shipment?"
+    >
+      <div className="grid gap-3">
+        <div className="rounded-lg border border-[#d72c0d]/30 bg-[#fed3d1]/60 p-3 text-xs text-[#7a1c0a]">
+          The order will be marked as CANCELLED if the carrier confirms.
+        </div>
+        <div className="grid gap-2 text-xs">
+          <InfoRow label="Order #" mono value={order.orderNumber ?? order.externalOrderId} />
+          <InfoRow label="Waybill" mono value={waybill} />
+          <InfoRow label="Tracking" mono value={trackingNumber ?? "-"} />
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
@@ -111,11 +84,9 @@ function InfoRow({
   mono?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--border)] py-2 last:border-b-0">
-      <span className="text-[var(--text-secondary)]">{label}</span>
-      <span
-        className={mono ? "text-right font-mono text-[11px]" : "text-right"}
-      >
+    <div className="flex items-center justify-between gap-3 border-b border-[#f1f2f4] py-2 last:border-b-0">
+      <span className="text-[#6d7175]">{label}</span>
+      <span className={mono ? "text-right font-mono text-[11px] text-[#202223]" : "text-right text-[#202223]"}>
         {value}
       </span>
     </div>

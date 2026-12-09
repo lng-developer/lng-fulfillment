@@ -253,7 +253,7 @@ export function VpShippingProgress({
   };
   return (
     <section
-      className="rounded-lg border border-indigo-200 bg-white p-4"
+      className="rounded-lg border border-[#aee9d1] bg-white p-4"
       aria-label="Tiến độ gửi VP"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -265,7 +265,7 @@ export function VpShippingProgress({
             type="button"
             disabled={!ready.length || flow.printing}
             onClick={() => void flow.print()}
-            className="rounded bg-indigo-700 px-3 py-2 text-sm text-white disabled:opacity-40"
+            className="rounded bg-[#006e52] px-3 py-2 text-sm text-white disabled:opacity-40"
           >
             {flow.printing
               ? "Đang gom PDF…"

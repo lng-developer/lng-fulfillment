@@ -50,7 +50,7 @@ export function PreflightChecker({
     <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3.5">
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <ShieldCheck className="h-4 w-4 text-indigo-600" aria-hidden />
+          <ShieldCheck className="h-4 w-4 text-[#008060]" aria-hidden />
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
             Kiểm tra Preflight
           </h4>
@@ -74,7 +74,7 @@ export function PreflightChecker({
 
       {state === "loading" ? (
         <div className="flex items-center gap-2 text-xs text-slate-600">
-          <Loader2 className="h-4 w-4 animate-spin text-indigo-600" aria-hidden />
+          <Loader2 className="h-4 w-4 animate-spin text-[#008060]" aria-hidden />
           Đang kiểm tra kết nối và thông số kiện hàng...
         </div>
       ) : null}

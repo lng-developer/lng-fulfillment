@@ -203,7 +203,7 @@ export function VpDeclarationEditor({
           </span>
           <div className="flex gap-3">
             <a
-              className="text-indigo-700 underline"
+              className="text-[#004c3f] underline"
               href={`/settings?tab=vp-merchandise&sku=${encodeURIComponent(items.find((i) => i.sku)?.sku ?? "")}`}
               target="_blank"
               rel="noopener noreferrer"
@@ -212,7 +212,7 @@ export function VpDeclarationEditor({
             </a>
             <button
               type="button"
-              className="text-indigo-700"
+              className="text-[#004c3f]"
               onClick={() => setRevision((v) => v + 1)}
             >
               Tải lại mapping
@@ -256,7 +256,7 @@ export function VpDeclarationEditor({
               <div className="text-xs">
                 <strong>{item.sku || "Không có SKU"}</strong>
                 {sources[item.id] && (
-                  <p className="text-indigo-700">
+                  <p className="text-[#004c3f]">
                     {dirty.current.has(item.id)
                       ? "Chỉnh riêng lần gửi này"
                       : `Mapping: ${sources[item.id]}`}

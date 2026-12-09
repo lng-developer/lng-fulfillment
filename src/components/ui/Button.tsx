@@ -17,24 +17,25 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    "border-indigo-600 bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 hover:border-indigo-700 active:bg-indigo-800 focus:ring-indigo-500",
+    "border-[#008060] bg-[#008060] text-white shadow-sm hover:bg-[#006e52] hover:border-[#006e52] active:bg-[#005c44] focus:ring-[#008060]",
   secondary:
-    "border-slate-200 bg-white text-slate-800 shadow-sm hover:bg-slate-50 hover:border-slate-300 active:bg-slate-100 focus:ring-slate-400",
-  soft: "border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 active:bg-indigo-200 focus:ring-indigo-500",
+    "border-[#c9cccf] bg-white text-[#202223] shadow-sm hover:bg-[#f6f6f7] hover:border-[#aeb4b9] active:bg-[#edeeef] focus:ring-[#008060]",
+  soft:
+    "border-[#aee9d1] bg-[#e3f1df] text-[#004c3f] hover:bg-[#d1ebd0] active:bg-[#bce3bc] focus:ring-[#008060]",
   ghost:
-    "border-transparent bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus:ring-slate-400",
+    "border-transparent bg-transparent text-[#4a4a4a] hover:bg-[#f1f2f4] hover:text-[#202223] focus:ring-[#008060]",
   danger:
-    "border-rose-200 bg-rose-50 text-rose-700 shadow-sm hover:bg-rose-100 active:bg-rose-200 focus:ring-rose-500",
+    "border-[#fed3d1] bg-[#fff4f4] text-[#7a1c0a] shadow-sm hover:bg-[#fed3d1] active:bg-[#fbc2bf] focus:ring-[#d72c0d]",
   outline:
-    "border-slate-300 bg-transparent text-slate-700 hover:bg-slate-50 hover:border-slate-400 focus:ring-slate-400",
+    "border-[#c9cccf] bg-transparent text-[#202223] hover:bg-[#f6f6f7] hover:border-[#aeb4b9] focus:ring-[#008060]",
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: "h-8 rounded-md px-3 text-xs",
-  md: "h-9 rounded-md px-4 text-xs font-medium",
-  lg: "h-10 rounded-md px-5 text-sm font-medium",
-  "icon-sm": "h-8 w-8 rounded-md p-0",
-  "icon-md": "h-9 w-9 rounded-md p-0",
+  sm: "h-8 rounded-lg px-3 text-xs",
+  md: "h-9 rounded-lg px-4 text-xs font-semibold",
+  lg: "h-10 rounded-lg px-5 text-sm font-semibold",
+  "icon-sm": "h-8 w-8 rounded-lg p-0",
+  "icon-md": "h-9 w-9 rounded-lg p-0",
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

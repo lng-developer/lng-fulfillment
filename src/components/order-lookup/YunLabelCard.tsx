@@ -35,7 +35,7 @@ export function YunLabelCard({ data }: { data: YunLookupResponse }) {
 
       {data.label?.hasUrl && data.labelCode ? (
         <a
-          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-indigo-700"
+          className="mt-4 inline-flex items-center gap-1.5 rounded-md bg-[#008060] px-3.5 py-1.5 text-xs font-semibold text-white shadow-sm transition-colors hover:bg-[#006e52]"
           href={getLabelRedirectUrl(data.labelCode)}
           rel="noreferrer"
           target="_blank"

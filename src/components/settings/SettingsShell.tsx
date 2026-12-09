@@ -118,31 +118,33 @@ export function SettingsShell({
   }
 
   return (
-    <section className="grid gap-6 p-6">
-      <div className="overflow-x-auto border-b border-slate-200">
-        <nav
-          aria-label="Settings tabs"
-          className="flex min-w-max flex-nowrap gap-8"
-        >
-          {visibleTabs.map((tab) => (
-            <button
-              className={cn(
-                "border-b-2 pb-3 text-xs font-semibold transition-colors",
-                activeTab.id === tab.id
-                  ? "border-indigo-600 text-indigo-600"
-                  : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800",
-              )}
-              key={tab.id}
-              onClick={() => selectTab(tab.id)}
-              type="button"
-            >
-              {tab.label}
-            </button>
-          ))}
+    <section className="grid items-start gap-5 lg:grid-cols-[240px_minmax(0,1fr)]">
+      <aside className="rounded-xl border border-[#e1e3e5] bg-white p-2 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        <nav aria-label="Settings tabs" className="flex flex-col gap-1">
+          {visibleTabs.map((tab) => {
+            const active = activeTab.id === tab.id;
+            return (
+              <button
+                className={cn(
+                  "flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs transition-colors",
+                  active
+                    ? "bg-[#e3f1df] font-semibold text-[#004c3f]"
+                    : "font-medium text-[#4a4a4a] hover:bg-[#f6f6f7] hover:text-[#202223]",
+                )}
+                key={tab.id}
+                onClick={() => selectTab(tab.id)}
+                type="button"
+              >
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </nav>
-      </div>
+      </aside>
 
-      <div>{activeTab.render()}</div>
+      <div className="min-w-0 rounded-xl border border-[#e1e3e5] bg-white p-5 shadow-[0_1px_3px_rgba(0,0,0,0.04)]">
+        {activeTab.render()}
+      </div>
     </section>
   );
 }

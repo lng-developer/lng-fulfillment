@@ -52,7 +52,7 @@ export function LookupSummaryCard({ data }: { data: YunLookupResponse }) {
               <div className="flex min-w-0 items-center gap-1.5">
                 <span
                   className={`truncate text-xs ${
-                    row.mono ? "font-mono font-medium text-indigo-600" : "text-slate-800"
+                    row.mono ? "font-mono font-medium text-[#008060]" : "text-slate-800"
                   }`}
                   title={display(row.value)}
                 >

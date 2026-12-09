@@ -28,20 +28,20 @@ export function PlatformShell({
 
   return (
     <PlatformAuthProvider role={role} user={user}>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
-        <header className="flex h-[52px] items-center justify-between border-b border-slate-200 bg-white px-6">
+      <div className="min-h-screen bg-[#f1f2f4] text-[#202223]">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between bg-[#1a1c1d] px-6 text-white shadow-sm">
           <Link className="flex items-center gap-2.5" href="/platform/tenants">
-            <span className="grid h-7 w-7 place-items-center rounded-lg bg-indigo-600 text-xs font-bold text-white shadow-xs">
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#008060] text-xs font-bold text-white">
               PA
             </span>
-            <span className="text-sm font-bold tracking-tight text-slate-900">Platform Admin</span>
+            <span className="text-sm font-bold tracking-tight text-white">Platform Admin</span>
           </Link>
           <PlatformUserMenu role={role} user={user} />
         </header>
-        <div className="flex min-h-[calc(100vh-52px)]">
-          <aside className="hidden w-[220px] border-r border-slate-200 bg-white px-3 py-4 md:block">
+        <div className="flex min-h-[calc(100vh-56px)]">
+          <aside className="hidden w-[224px] border-r border-[#dcdcdc] bg-[#ebebeb] px-3 py-4 md:block">
             <nav className="space-y-1" aria-label="Platform navigation">
-              <div className="px-3 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="px-2.5 pb-1.5 pt-1 text-[10px] font-bold uppercase tracking-wider text-[#6d7175]">
                 System
               </div>
               {navItems.map((item) => {
@@ -51,22 +51,25 @@ export function PlatformShell({
                 return (
                   <Link
                     className={cn(
-                      "flex h-9 items-center gap-2.5 rounded-md px-3 text-xs font-medium transition-colors",
+                      "flex h-9 items-center gap-2.5 rounded-lg px-3 text-[13px] transition-all",
                       active
-                        ? "bg-indigo-50 text-indigo-700 font-semibold"
-                        : "text-slate-600 hover:bg-slate-50 hover:text-slate-900",
+                        ? "bg-white font-semibold text-[#202223] shadow-sm"
+                        : "font-medium text-[#4a4a4a] hover:bg-white/60 hover:text-[#202223]",
                     )}
                     href={item.href}
                     key={item.href}
                   >
-                    <Icon className="h-4 w-4" aria-hidden />
+                    <Icon
+                      className={cn("h-4 w-4", active ? "text-[#008060]" : "text-[#6d7175]")}
+                      aria-hidden
+                    />
                     {item.label}
                   </Link>
                 );
               })}
             </nav>
           </aside>
-          <main className="min-w-0 flex-1 px-4 py-5 md:px-6 md:py-6">
+          <main className="min-w-0 flex-1 px-4 py-5 md:px-7 md:py-6">
             {children}
           </main>
         </div>

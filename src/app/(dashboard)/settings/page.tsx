@@ -1,27 +1,19 @@
 import type { Metadata } from "next";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SettingsShell } from "@/components/settings/SettingsShell";
 
 export const metadata: Metadata = {
-  title: "Settings | Fulfillment Platform",
+  title: "Cài đặt | Fulfillment Platform",
 };
 
 export default function SettingsPage() {
   return (
-    <div className="grid gap-5">
-      <header className="flex flex-col gap-2">
-        <p className="text-[10px] font-semibold uppercase tracking-[0.07em] text-[var(--text-muted)]">
-          Administration
-        </p>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-normal text-[var(--text-primary)]">
-            Settings
-          </h1>
-          <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Manage tenant profile, access, carrier credentials, and audit
-            records.
-          </p>
-        </div>
-      </header>
+    <div className="mx-auto grid max-w-[1440px] gap-5">
+      <PageHeader
+        description="Quản lý thông tin tenant, thành viên, API keys, tài khoản hãng vận chuyển và tự động hóa."
+        kicker="Cấu hình"
+        title="Cài đặt"
+      />
 
       <SettingsShell />
     </div>
