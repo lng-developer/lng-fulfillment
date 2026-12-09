@@ -280,8 +280,9 @@ function parseShipOrderOptions(value: unknown): ShipOrderOptions | undefined {
     receiverCountryCode: optionalString(body.receiverCountryCode),
     receiverStreet: optionalString(body.receiverStreet),
     receiverCity: optionalString(body.receiverCity),
-    receiverState: optionalString(body.receiverState),
-    receiverZip: optionalString(body.receiverZip),
+    // Keep explicit blanks so clearing an override does not restore the order's address.
+    receiverState: typeof body.receiverState === "string" ? body.receiverState.trim() : optionalString(body.receiverState),
+    receiverZip: typeof body.receiverZip === "string" ? body.receiverZip.trim() : optionalString(body.receiverZip),
     receiverPhone: optionalString(body.receiverPhone),
     receiverEmail: optionalString(body.receiverEmail),
     weight: parseNonNegativeNumber(body.weight, "weight"),
