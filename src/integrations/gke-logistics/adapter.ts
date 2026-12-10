@@ -317,7 +317,7 @@ function mapCreateOrder(input: CreateCarrierShipmentInput, config: GkeLogisticsC
       region: "",
       house_no: "",
       street: recipient.line2 ?? "",
-      address: [recipient.line1, recipient.line2].filter(Boolean).join(", "),
+      address: recipient.line1 ?? "",
     },
     parcel_list: [{
       parcel_num: `${input.externalOrderId}-1`,

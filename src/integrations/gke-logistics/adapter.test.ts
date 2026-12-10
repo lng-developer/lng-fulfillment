@@ -102,6 +102,8 @@ test("maps order creation to GKE parcel_list with nested item_list", async () =>
   assert.equal(body.customer_order_num, "merchant-order-1");
   assert.equal(body.service_code, "P10019");
   assert.deepEqual(body.shipper_info, { address_num: "AD00000019" });
+  assert.equal((body.consignee_info as Record<string, unknown>).address, "123 Main Street");
+  assert.equal((body.consignee_info as Record<string, unknown>).street, "");
   assert.equal(parcelList.length, 1);
   assert.equal(parcel?.weight, 0.6);
   assert.equal(parcel?.length, 25);
@@ -112,6 +114,25 @@ test("maps order creation to GKE parcel_list with nested item_list", async () =>
   assert.equal(itemList[0]?.qty, 2);
   assert.equal(result.carrierShipmentId, "HGE123");
   assert.equal(result.trackingNumber, "TRK123");
+});
+
+test("sends each recipient address line once", async () => {
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async (url, init) => {
+      if (String(url).endsWith("auth/login/")) {
+        return Response.json({ code: 200, success: true, data: { token: "mock-token" } });
+      }
+      const recipient = JSON.parse(String(init?.body)).consignee_info;
+      assert.equal(recipient.address, "5 June St");
+      assert.equal(recipient.street, "* SIDE DOOR *FRONT Door CLOSED (SAFETY)");
+      assert.ok(recipient.address.length + recipient.street.length <= 64);
+      return Response.json({ code: 200, success: true, data: { order_num: "MOCK" } });
+    },
+  });
+  await adapter.createShipment({
+    ...shipmentInput,
+    recipient: { ...shipmentInput.recipient, line1: "5 June St", line2: "* SIDE DOOR *FRONT Door CLOSED (SAFETY)" },
+  }, context());
 });
 
 test("sends the complete recipient name only once, including care-of details", async () => {
