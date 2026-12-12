@@ -30,6 +30,7 @@ import { can, type Role } from "@/lib/rbac";
 import { toastError, toastSuccess } from "@/lib/toast";
 import type { PreflightResult, ShipmentDetail } from "@/types/shipments";
 import { cn } from "@/lib/utils";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import { LiveActionConfirmation } from "./LiveActionConfirmation";
 import { getCarrierPresentation } from "./carrier-presentation";
 import { PreflightChecker } from "./PreflightChecker";
@@ -171,8 +172,9 @@ export function ShipmentDetailPanel({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleClose, shipmentId]);
 
+  const isTwinklprint = shipment?.carrierCode === TWINKLPRINT;
   const canShowExecute =
-    shipment && carrierCode !== "VIETTEL_POST" && can.executeShipment(role) && EXECUTABLE_STATUSES.has(shipment.status);
+    shipment && !isTwinklprint && carrierCode !== "VIETTEL_POST" && can.executeShipment(role) && EXECUTABLE_STATUSES.has(shipment.status);
   const hasTrackingLookup = Boolean(
     shipment?.carrierCode &&
       (shipment.carrierShipmentId ||
@@ -182,6 +184,7 @@ export function ShipmentDetailPanel({
   );
   const canSyncTracking =
     shipment &&
+    !isTwinklprint &&
     canSyncShipmentTracking(role, hasTrackingLookup);
   const trackingSyncComplete =
     shipment?.actualShipAt && shipment.portalTrackingSyncState === "SYNCED";
@@ -402,6 +405,13 @@ export function ShipmentDetailPanel({
                       )}
                       {isTrackingSyncing ? "Đang đồng bộ..." : "Đồng bộ hành trình"}
                     </button>
+                  ) : isTwinklprint && can.syncTracking(role) && orderIdentifier ? (
+                    <Link
+                      href={`/orders?search=${encodeURIComponent(orderIdentifier)}`}
+                      className="text-xs font-medium text-[#008060] hover:underline"
+                    >
+                      Mở đơn hàng để đối soát Twinklprint
+                    </Link>
                   ) : null}
                 </div>
 

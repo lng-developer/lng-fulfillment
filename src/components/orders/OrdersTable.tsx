@@ -52,6 +52,7 @@ import { useAuth } from "@/lib/auth-context";
 import { can, type Role } from "@/lib/rbac";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { cn } from "@/lib/utils";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import type {
   OrderDetail,
   OrderListItem,
@@ -111,6 +112,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
   const barcodeInputRef = useRef<HTMLInputElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
+  const [openTwinklprintRows, setOpenTwinklprintRows] = useState<Record<string, boolean>>({});
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [detailCache, setDetailCache] = useState<Record<string, OrderDetail>>({});
   const [detailErrors, setDetailErrors] = useState<Record<string, string>>({});
@@ -271,10 +273,18 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
 
       if (nextState) {
         void ensureDetail(orderId);
+      } else {
+        setOpenTwinklprintRows((current) => ({ ...current, [orderId]: false }));
       }
     },
     [ensureDetail, expandedRows],
   );
+
+  function openTwinklprint(orderId: string) {
+    setExpandedRows((current) => ({ ...current, [orderId]: true }));
+    setOpenTwinklprintRows((current) => ({ ...current, [orderId]: true }));
+    void ensureDetail(orderId);
+  }
 
   const toggleSelect = useCallback((orderId: string) => {
     setSelectedIds((current) => {
@@ -880,11 +890,13 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                     print_label: Printer,
                     qc_pass: CheckCircle2,
                     ship: Truck,
+                    open_twinklprint: Package,
                   };
                   const runCarrierAction = (kind: CarrierActionKind) => {
                     if (kind === "view_shipment") setViewShipmentId(latestShipmentId);
                     else if (kind === "print_label") setPrintOrderId(order.id);
                     else if (kind === "qc_pass") void handleQcPass([order.id]);
+                    else if (kind === "open_twinklprint") openTwinklprint(order.id);
                     else if (kind === "ship") {
                       if (!detailCacheRef.current[order.id]) void ensureDetail(order.id);
                       setShipTarget(order);
@@ -1113,6 +1125,10 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                               <OrderExpandPanel
                                 isLoading={!detail}
                                 order={detail}
+                                canUseTwinklprint={can.shipOrder(role) && order.latestCarrierCode === TWINKLPRINT}
+                                twinklprintOpen={openTwinklprintRows[order.id] ?? false}
+                                onTwinklprintOpenChange={(open) => setOpenTwinklprintRows((current) => ({ ...current, [order.id]: open }))}
+                                onTwinklprintChanged={refreshOrders}
                               />
                             )}
                           </td>
@@ -1170,9 +1186,13 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
       {/* 1-Click Fast Fulfillment Modal */}
       {shipTarget && (
         <ShipOrderModal
+          key={shipTarget.id}
           detail={detailCache[shipTarget.id] ?? null}
+          detailError={detailErrors[shipTarget.id]}
+          onRetryDetail={() => void ensureDetail(shipTarget.id)}
           onClose={() => setShipTarget(null)}
           onSubmit={handleExecuteShip}
+          onTwinklprintChanged={refreshOrders}
           order={shipTarget}
         />
       )}

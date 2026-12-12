@@ -1161,6 +1161,19 @@ Tracking sync response data:
 
 Tracking sync response never returns `rawResponse`, carrier credentials, `secretRef`, `encryptedPayload`, decrypted payload, master key, Authorization token, DB credentials, cookies, API keys, or secrets.
 
+## Twinklprint order creation
+
+An `OWNER` or `ADMIN` can add a Twinklprint account under **Settings → Carrier Accounts** and save its encrypted JWT as an `API_KEY` credential. Order creation is disabled until enabled for that account. Test with a vendor testing token first. Use the same Twinklprint user when rotating a token for an account with existing submissions.
+
+An `OWNER`, `ADMIN`, or `OPERATOR` can select **Twinklprint** in the **Ship** dialog for one order in `READY_TO_SHIP` without another active shipment. Enter the Twinklprint SKU, print technique, and print size for each selected side. Supply either a Twinklprint shipping method with the saved recipient address or an HTTPS PDF label link. Open an existing Twinklprint submission from order detail to reconcile its status.
+
+- `GET /api/orders/:orderId/twinklprint` returns the tenant's active Twinklprint accounts and the current local submission.
+- `POST /api/orders/:orderId/twinklprint` with `action: "preflight"` validates the mapping locally and reports whether the chosen account can create orders. The body takes an optional `carrierAccountId`, either `shippingMethod` or `labelLink`, and `items` with `orderItemId`, `sku`, `printTech`, and the selected `frontSlot` or `backSlot` with its corresponding size and optional mockup slot.
+- `action: "create"` requires `carrierAccountId` and enabled credentials. The service claims the order before posting to `POST /orders/single_order` using a stable `OrderId` derived from the internal order ID. A recognized vendor order remains `IN_PROCESSING`. A rejected submission restores the order's previous status. This action has no payment or carrier handoff step.
+- `action: "sync"` looks up the business `OrderId` with the same tenant account. A timeout or ambiguous response is retained for review. If the order has no accepted vendor identity and a lookup still returns HTTP 404 after the grace period, an operator can submit again using the same account and `OrderId`.
+
+The adapter uses HTTPS to `pubapi.twinklprint.com` and rejects redirects. Confirm the vendor HTTPS API and artwork accessibility with an approved testing token before enabling the integration for operational use. Mock coverage is in `tests/carrier/twinklprint.test.ts`.
+
 ## Carrier Adapter Contract
 
 V2-031 không thêm public API endpoint mới. Task này định nghĩa internal carrier adapter contract để V2-032 có thể implement shipment execution service.

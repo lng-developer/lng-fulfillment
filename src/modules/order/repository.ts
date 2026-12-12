@@ -1,5 +1,6 @@
 import { nextVpSubmission, readVpSubmission } from "@/shared/vp-submission";
 import { getShipmentIssue } from "@/shared/shipment-issue";
+import { buildPortalFileLinks } from "@/shared/portal-file-links";
 import {
   normalizeFulfillmentSearch,
   orderSearchClauses,
@@ -24,7 +25,6 @@ import type {
   OrderPortalMetadata,
   PortalCostCenterSummary,
   PortalCustomizationOption,
-  PortalFileLinks,
   PortalItemTrackingInfo,
   PortalListingSummary,
   ReceivedOrderSummary,
@@ -934,35 +934,6 @@ function buildPortalItemTrackingInfo(
   return Object.values(trackingInfo).some((entry) => entry !== null)
     ? trackingInfo
     : null;
-}
-
-function buildPortalFileLinks(value: Prisma.JsonValue | null): PortalFileLinks {
-  const record = asRecord(value);
-  if (!record) {
-    return {};
-  }
-
-  const links = Object.fromEntries(
-    Object.entries(record).filter(
-      (entry): entry is [string, string] =>
-        typeof entry[1] === "string" && entry[1].trim().length > 0,
-    ),
-  );
-
-  if (Array.isArray(record.assets)) {
-    record.assets.forEach((asset, index) => {
-      const item = asRecord(asset);
-      const url = readOptionalString(item, "url");
-      const key = readOptionalString(item, "slotKey")
-        ?? readOptionalString(item, "slotLabel")
-        ?? `asset-${index + 1}`;
-      if (url && !links[key]) {
-        links[key] = url;
-      }
-    });
-  }
-
-  return links;
 }
 
 export function buildPortalCostCenter(

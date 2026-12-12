@@ -20,6 +20,7 @@ import {
 } from "@/integrations/gke-logistics/adapter";
 import { mapCarrierErrorToAppError } from "./errors";
 import { AppError } from "@/shared/errors";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import type {
   CarrierRuntimeCredentials,
   CarrierRuntimeCredentialPayload,
@@ -171,6 +172,11 @@ export type CarrierCredentialSaveInput =
       credentials: GkeLogisticsCredentialPayload;
     }
   | {
+      credentialType: "API_KEY";
+      mode: "encryptedPayload";
+      credentials: { token: string; liveEnabled: boolean };
+    }
+  | {
       credentialType: CarrierCredentialType;
       mode: "secretRef";
       secretRef: string;
@@ -304,6 +310,9 @@ function extractSafeCredentialConfig(
       return null;
     }
     const p = payload as Record<string, unknown>;
+    if (credentialType === "API_KEY") {
+      return { liveEnabled: p.liveEnabled === true };
+    }
     if (credentialType === "VIETTEL_POST") {
       return {
         clientId: typeof p.clientId === "string" ? p.clientId : undefined,
@@ -402,7 +411,7 @@ function toCarrierAccountManagementSummary(account: {
 
 function assertKnownCarrierCode(carrierCode: string) {
   const normalized = normalizeCarrierCode(carrierCode);
-  if (!isKnownCarrierCode(normalized)) {
+  if (normalized !== TWINKLPRINT && !isKnownCarrierCode(normalized)) {
     throw new AppError("CARRIER_ERROR", "Carrier is not supported.", 400, {
       carrierCode: normalized,
     });
@@ -599,7 +608,8 @@ export async function saveCarrierCredential(
     throw new AppError("NOT_FOUND", "Carrier account not found.", 404);
   }
 
-  if (account.carrierCode !== input.credentialType) {
+  const expectedCredentialType = account.carrierCode === TWINKLPRINT ? "API_KEY" : account.carrierCode;
+  if (expectedCredentialType !== input.credentialType || (account.carrierCode === TWINKLPRINT && input.mode !== "encryptedPayload")) {
     throw new AppError(
       "VALIDATION_ERROR",
       "credentialType must match carrier account carrierCode.",
@@ -822,6 +832,19 @@ export async function resolveCarrierRuntimeCredentials(
     );
   }
 
+  if (resolved.carrierCode === TWINKLPRINT) {
+    if (resolved.credential.credentialType !== "API_KEY" || !isObject(resolved.payload) ||
+        typeof resolved.payload.token !== "string" || !isTwinklprintToken(resolved.payload.token)) {
+      throw new AppError("CARRIER_ERROR", "Twinklprint API token is invalid.", 503);
+    }
+    return {
+      source: "tenantCredential",
+      carrierAccountId: resolved.account.id,
+      credentialId: resolved.credential.id,
+      payload: { token: resolved.payload.token, liveEnabled: resolved.payload.liveEnabled === true },
+    };
+  }
+
   return {
     source: "tenantCredential",
     carrierAccountId: resolved.account.id,
@@ -955,6 +978,21 @@ export function validateCarrierCredentialSaveInput(
   const mode = validateMode(body.mode);
 
   if (mode === "encryptedPayload") {
+    if (credentialType === "API_KEY") {
+      if (!isObject(body.credentials)) {
+        throw new AppError("VALIDATION_ERROR", "Credentials must be an object.", 400);
+      }
+      assertAllowedKeys(body.credentials, ["token", "liveEnabled"]);
+      const token = typeof body.credentials.token === "string" ? body.credentials.token.trim() : "";
+      if (!isTwinklprintToken(token)) {
+        throw new AppError("VALIDATION_ERROR", "Enter a valid Twinklprint JWT API token.", 400);
+      }
+      return { credentialType, mode, credentials: {
+        token,
+        liveEnabled: validateOptionalBoolean(body.credentials.liveEnabled, false, "liveEnabled"),
+      } };
+    }
+
     if (credentialType === "YUNEXPRESS_OMS") {
       return {
         credentialType,
@@ -991,6 +1029,10 @@ export function validateCarrierCredentialSaveInput(
     secretRef: validateSecretRef(body.secretRef),
     keyPrefix: validateKeyPrefix(body.keyPrefix),
   };
+}
+
+function isTwinklprintToken(token: string): boolean {
+  return token.length <= 8192 && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(token);
 }
 
 async function assertCanManageCarrierCredentials(
@@ -1542,6 +1584,6 @@ function assertAllowedKeys(input: Record<string, unknown>, allowedKeys: string[]
   }
 }
 
-function isObject(value: unknown) {
+function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

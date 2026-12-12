@@ -1,6 +1,7 @@
 import { vpDeclarationIssue, type VpDeclaration } from "@/shared/vp-declarations";
 import { OrderSourceChannel, ShipmentStatus } from "@prisma/client";
 import { AppError } from "@/shared/errors";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import {
   DEFAULT_SHIPMENT_PAGE,
   DEFAULT_SHIPMENT_PAGE_SIZE,
@@ -84,7 +85,9 @@ export function validateShipmentListQuery(
   const grouped = searchParams.get("groupByOrder");
   if (grouped !== null && grouped !== "true" && grouped !== "false") throw new AppError("VALIDATION_ERROR", "groupByOrder must be true or false.", 400);
   const carrierCode = optionalString(searchParams.get("carrierCode"));
-  if (carrierCode && !["VIETTEL_POST", "YUNEXPRESS_OMS", "GKE_LOGISTICS"].includes(carrierCode)) throw new AppError("VALIDATION_ERROR", "Invalid carrierCode.", 400);
+  if (carrierCode && !["VIETTEL_POST", "YUNEXPRESS_OMS", "GKE_LOGISTICS", TWINKLPRINT].includes(carrierCode)) {
+    throw new AppError("VALIDATION_ERROR", "Invalid carrierCode.", 400);
+  }
   return {
     groupByOrder: grouped === "true",
     carrierCode,
@@ -130,6 +133,9 @@ export function validateShipOrderInput(
   }
 
   const body = input as Record<string, unknown>;
+  if (typeof body.carrierCode === "string" && body.carrierCode.trim().toUpperCase() === TWINKLPRINT) {
+    throw new AppError("VALIDATION_ERROR", "Dùng mục Twinklprint trong chi tiết đơn hàng.", 400);
+  }
 
   const carrierCode =
     body.carrierCode === "YUNEXPRESS_OMS"
@@ -160,6 +166,9 @@ export function validateShipOrdersBatchInput(input: unknown): ShipOrdersBatchInp
   }
 
   const body = input as Record<string, unknown>;
+  if (typeof body.carrierCode === "string" && body.carrierCode.trim().toUpperCase() === TWINKLPRINT) {
+    throw new AppError("VALIDATION_ERROR", "Twinklprint chỉ hỗ trợ tạo từng đơn.", 400);
+  }
   const environment = parseYunEnvironment(body.environment) ?? "test";
   const carrierCode =
     body.carrierCode === "YUNEXPRESS_OMS"

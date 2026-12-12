@@ -9,6 +9,7 @@ import { getCarrierAccounts } from "@/lib/api/carrier-accounts";
 import { getTenantYunIossSetting } from "@/lib/api/shipment-automation";
 import { GKE_DEFAULT_PACKAGE_WEIGHT_KG } from "@/shared/gke-package";
 import { stripPhoneExtension } from "@/shared/recipient-phone";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import { cn } from "@/lib/utils";
 import type {
   OrderDetail,
@@ -20,6 +21,7 @@ import type {
 } from "@/types/orders";
 import type { CarrierAccount } from "@/types/settings";
 import { EnvironmentSelector } from "./EnvironmentSelector";
+import { TwinklprintOrderForm } from "./TwinklprintOrderPanel";
 
 export const SHIPPING_METHOD_OPTIONS = ["VN-YTYCPREC", "VNFZZXR", "VNTHZXR"] as const;
 export const DEFAULT_YUN_IOSS_NUMBER = "IOSS261841515582105977183";
@@ -104,24 +106,34 @@ export type ShipOrderSubmitInput = {
   options: ShipOrderOptions;
 };
 
+type ShipOrderCarrier = NonNullable<ShipOrderSubmitInput["carrierCode"]> | typeof TWINKLPRINT;
+
 export function ShipOrderModal({
   order,
   detail,
+  detailError,
+  onRetryDetail,
   onClose,
   onSubmit,
+  onTwinklprintChanged,
 }: {
   order: OrderListItem;
   detail: OrderDetail | null;
+  detailError?: string;
+  onRetryDetail?: () => void;
   onClose: () => void;
   onSubmit: (input: ShipOrderSubmitInput) => void;
+  onTwinklprintChanged?: () => void;
 }) {
-  const [carrierCode, setCarrierCode] = useState<"YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS">("VIETTEL_POST");
+  const [carrierCode, setCarrierCode] = useState<ShipOrderCarrier>("VIETTEL_POST");
   const [carrierAccounts, setCarrierAccounts] = useState<CarrierAccount[]>([]);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
   const [selectedGkeAccountId, setSelectedGkeAccountId] = useState<string | null>(null);
   const [loadingAccounts, setLoadingAccounts] = useState(false);
   const [environment, setEnvironment] = useState<ShipEnvironment>("live");
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [twinklprintBusy, setTwinklprintBusy] = useState(false);
+  const [twinklprintSubmitted, setTwinklprintSubmitted] = useState(false);
   const [autoPrint, setAutoPrint] = useState(true);
   const [labelMode, setLabelMode] = useState<"single" | "double">("single");
   const [tenantIossNumber, setTenantIossNumber] = useState(DEFAULT_YUN_IOSS_NUMBER);
@@ -139,7 +151,9 @@ export function ShipOrderModal({
   const [parcels, setParcels] = useState(preview.parcels);
   const [vpDeclaration, setVpDeclaration] = useState<VpDeclarationState | null>(null);
   const vpDeclarationInvalid = carrierCode === "VIETTEL_POST" && (!vpDeclaration || vpDeclaration.country !== receiverValues.countryCode.trim().toUpperCase() || Boolean(vpDeclaration.issue));
-  const controlsDisabled = hasSubmitted;
+  const controlsDisabled = hasSubmitted || twinklprintBusy;
+  const isTwinklprint = carrierCode === TWINKLPRINT;
+  const carrierSelectionDisabled = controlsDisabled || twinklprintSubmitted;
   const receiverNameInvalid = !receiverValues.firstName.trim() || !receiverValues.lastName.trim();
   const receiverAddressInvalid = !receiverValues.street.trim() || !receiverValues.city.trim() ||
     !/^[A-Za-z]{2}$/.test(receiverValues.countryCode.trim());
@@ -218,7 +232,7 @@ export function ShipOrderModal({
     return () => controller.abort();
   }, []);
 
-  const handleSelectCarrier = (code: "YUNEXPRESS_OMS" | "VIETTEL_POST" | "GKE_LOGISTICS") => {
+  const handleSelectCarrier = (code: ShipOrderCarrier) => {
     setCarrierCode(code);
     if (code === "VIETTEL_POST" && !selectedAccountId) {
       const active = viettelPostAccounts.find((a) => a.status === "ACTIVE");
@@ -235,6 +249,7 @@ export function ShipOrderModal({
 
   const handleSubmit = () => {
     if (
+      carrierCode === TWINKLPRINT ||
       hasSubmitted ||
       receiverNameInvalid ||
       receiverAddressInvalid ||
@@ -285,19 +300,7 @@ export function ShipOrderModal({
     setPackageValues((current) => ({ ...current, ...patch }));
   }
 
-  return (
-    <div
-      aria-modal="true"
-      className="fixed inset-0 z-50 grid place-items-center bg-[#202223]/40 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) {
-          onClose();
-        }
-      }}
-      role="dialog"
-    >
-      <div className="max-h-[92vh] w-full max-w-[800px] overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-2xl flex flex-col">
-        {/* Header */}
+  const header = (
         <div className="flex items-start justify-between gap-4 border-b border-[#e1e3e5] bg-[#f6f6f7] px-5 py-4">
           <div className="flex items-center gap-3">
             <span
@@ -317,12 +320,7 @@ export function ShipOrderModal({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-[#202223]">
-                  Đóng gói & Tạo vận đơn{" "}
-                  {carrierCode === "VIETTEL_POST"
-                    ? "(Viettel Post)"
-                    : carrierCode === "GKE_LOGISTICS"
-                      ? "(GKE Logistics)"
-                      : "(YunExpress)"}
+                  {isTwinklprint ? "Tạo đơn Twinklprint" : `Đóng gói & Tạo vận đơn (${carrierCode === "VIETTEL_POST" ? "Viettel Post" : carrierCode === "GKE_LOGISTICS" ? "GKE Logistics" : "YunExpress"})`}
                 </h2>
                 <span
                   className={cn(
@@ -336,13 +334,14 @@ export function ShipOrderModal({
                 </span>
               </div>
               <p className="mt-0.5 text-xs text-[#6d7175]">
-                Kiểm tra thông số đóng gói và xác nhận tạo nhãn in với hãng vận chuyển.
+                {isTwinklprint ? "Chọn tài khoản, dịch vụ giao hàng và thông tin in cho từng sản phẩm." : "Kiểm tra thông số đóng gói và xác nhận tạo nhãn in với hãng vận chuyển."}
                 {carrierCode === "VIETTEL_POST" && detail?.vpSubmission && <span className="mt-1 block font-medium text-[#004c3f]">Lần gửi VP {detail.vpSubmission.attempt} · Mã tham chiếu: {detail.vpSubmission.reference}. Giữ nguyên mã đơn gốc; vận đơn cũ nằm trong lịch sử.</span>}
               </p>
             </div>
           </div>
           <button
             aria-label="Đóng popup đóng gói"
+            disabled={twinklprintBusy}
             className="rounded-md border border-[#e1e3e5] bg-white p-1 text-[#8c9196] hover:bg-[#f1f2f4] hover:text-[#4a4a4a] disabled:opacity-50"
             onClick={onClose}
             type="button"
@@ -350,23 +349,23 @@ export function ShipOrderModal({
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
+  );
 
-        {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
-          {/* Carrier Selector */}
+  const carrierSelector = (
           <div className="rounded-xl border border-[#e1e3e5] bg-[#f6f6f7] p-3 shadow-sm">
             <div className="text-[11px] font-bold uppercase tracking-wider text-[#6d7175] mb-2">
               Hãng vận chuyển (Carrier)
             </div>
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
               <button
+                aria-pressed={carrierCode === "VIETTEL_POST"}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
                   carrierCode === "VIETTEL_POST"
                     ? "bg-white text-rose-700 border-rose-300 shadow-sm ring-2 ring-rose-500/20"
                     : "bg-[#f1f2f4] text-[#4a4a4a] border-[#e1e3e5] hover:bg-white hover:text-[#202223]",
                 )}
-                disabled={controlsDisabled}
+                disabled={carrierSelectionDisabled}
                 onClick={() => handleSelectCarrier("VIETTEL_POST")}
                 type="button"
               >
@@ -375,18 +374,35 @@ export function ShipOrderModal({
               </button>
 
               <button
+                aria-pressed={carrierCode === "GKE_LOGISTICS"}
                 className={cn(
                   "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
                   carrierCode === "GKE_LOGISTICS"
                     ? "bg-white text-[#004c3f] border-[#8cdbb9] shadow-sm ring-2 ring-[#008060]/20"
                     : "bg-[#f1f2f4] text-[#4a4a4a] border-[#e1e3e5] hover:bg-white hover:text-[#202223]",
                 )}
-                disabled={controlsDisabled}
+                disabled={carrierSelectionDisabled}
                 onClick={() => handleSelectCarrier("GKE_LOGISTICS")}
                 type="button"
               >
                 <Truck className="h-4 w-4" />
                 <span>GKE Logistics</span>
+              </button>
+
+              <button
+                aria-pressed={isTwinklprint}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2.5 px-3 text-xs font-semibold transition-all border",
+                  isTwinklprint
+                    ? "bg-white text-[#004c3f] border-[#8cdbb9] shadow-sm ring-2 ring-[#008060]/20"
+                    : "bg-[#f1f2f4] text-[#4a4a4a] border-[#e1e3e5] hover:bg-white hover:text-[#202223]",
+                )}
+                disabled={carrierSelectionDisabled}
+                onClick={() => handleSelectCarrier(TWINKLPRINT)}
+                type="button"
+              >
+                <Package className="h-4 w-4" />
+                <span>Twinklprint</span>
               </button>
 
               <button
@@ -474,7 +490,10 @@ export function ShipOrderModal({
               </div>
             )}
           </div>
+  );
 
+  const shipmentFields = (
+        <>
           {/* Packaging Specs */}
           <section className="rounded-lg border border-[#e1e3e5] bg-white p-4 shadow-sm">
             <div className="mb-3 flex items-center justify-between border-b border-[#f1f2f4] pb-2">
@@ -828,17 +847,9 @@ export function ShipOrderModal({
               value={environment}
             />
           )}
-        </div>
-
-        {/* Footer */}
-        <div className="flex items-center justify-between border-t border-[#e1e3e5] bg-[#f6f6f7] px-5 py-3.5">
-          <Button
-            disabled={controlsDisabled}
-            onClick={onClose}
-            variant="secondary"
-          >
-            Hủy bỏ
-          </Button>
+        </>
+  );
+  const shipAction = (
           <Button
             className={
               carrierCode === "VIETTEL_POST"
@@ -878,7 +889,50 @@ export function ShipOrderModal({
                   ? "Tạo vận đơn GKE Logistics"
                   : "Xác nhận đóng hàng & Lấy nhãn"}
           </Button>
+  );
+
+  function renderLayout(content: React.ReactNode, actions: React.ReactNode) {
+    return (
+      <>
+        <div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">
+          {carrierSelector}
+          {content}
         </div>
+        <div className="flex items-center justify-between gap-2 border-t border-[#e1e3e5] bg-[#f6f6f7] px-5 py-3.5">
+          <Button disabled={controlsDisabled} onClick={onClose} variant="secondary">
+            {isTwinklprint && twinklprintSubmitted ? "Đóng" : "Hủy bỏ"}
+          </Button>
+          {actions}
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <div
+      aria-modal="true"
+      className="fixed inset-0 z-50 grid place-items-center bg-[#202223]/40 p-4 backdrop-blur-sm"
+      onMouseDown={(event) => {
+        if (!twinklprintBusy && event.target === event.currentTarget) onClose();
+      }}
+      role="dialog"
+    >
+      <div className="flex max-h-[92vh] w-full max-w-[800px] flex-col overflow-hidden rounded-xl border border-[#e1e3e5] bg-white shadow-2xl">
+        {header}
+        {isTwinklprint ? (
+          detail ? (
+            <TwinklprintOrderForm key={order.id} order={detail} onBusyChange={setTwinklprintBusy} renderLayout={renderLayout}
+              onChanged={(submission) => {
+                if (submission) setTwinklprintSubmitted(submission.state !== "rejected");
+                onTwinklprintChanged?.();
+              }} />
+          ) : renderLayout(detailError ? (
+            <div className="grid gap-2 text-xs text-rose-700" role="alert">
+              <p>{detailError}</p>
+              <Button className="justify-self-start" size="sm" onClick={onRetryDetail}>Tải lại chi tiết đơn</Button>
+            </div>
+          ) : <p className="text-xs text-[#6d7175]" role="status">Đang tải chi tiết đơn…</p>, null)
+        ) : renderLayout(shipmentFields, shipAction)}
       </div>
     </div>
   );

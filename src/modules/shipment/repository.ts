@@ -14,6 +14,7 @@ import type {
 } from "@prisma/client";
 import { prisma } from "@/shared/db";
 import { AppError } from "@/shared/errors";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import { stopAutoShipmentForReset } from "@/modules/auto-shipment/reset";
 import type { ResetVerification } from "./reset-policy";
 import { createLifecycleOutboxInTransaction } from "@/modules/callback/repository";
@@ -846,7 +847,7 @@ export async function listTrackingSyncCandidates(
     where.carrierCode = "GKE_LOGISTICS";
     where.status = { in: [...VIETTEL_POST_ACTIVE_TRACKING_STATUSES] as ShipmentStatus[] };
   } else {
-    where.carrierCode = { not: null };
+    where.carrierCode = { not: TWINKLPRINT };
     where.AND = [{
       OR: [
         {
@@ -895,7 +896,7 @@ export async function listEtsyTrackingSyncCandidates(
   const rows = await prisma.shipment.findMany({
     where: {
       tenantId,
-      carrierCode: { not: null },
+      carrierCode: { not: TWINKLPRINT },
       status: { not: "CANCELLED" },
       createdAt: { gte: getEtsyTrackingSyncCreatedAfter() },
       order: etsyTrackingSyncOrderFilter(),
@@ -1003,10 +1004,11 @@ export async function updateShipmentExecutionStarted(input: {
     // Serialize with cancellation before any carrier request is sent.
     const isGke = input.carrierCode === "GKE_LOGISTICS";
     const order = await tx.order.updateMany({ where: { id: shipment.orderId, tenantId: input.tenantId,
+      shipments: { none: { tenantId: input.tenantId, carrierCode: TWINKLPRINT, status: { in: ["CREATING", "CREATED", "EXCEPTION"] } } },
       status: isGke ? { in: ["READY_TO_SHIP", "FULFILLED"] } : { not: "CANCELLED" } }, data: { updatedAt: new Date() } });
     if (order.count !== 1) throw new AppError("CONFLICT", isGke
       ? "Đơn không còn ở trạng thái sẵn sàng gửi. Vui lòng kiểm tra vận đơn hiện có."
-      : "Đơn đã hủy. Không thể tạo vận đơn.", 409);
+      : "Đơn đã hủy hoặc đang được xử lý qua Twinklprint. Không thể tạo vận đơn.", 409);
     if (isGke) await assertNoActiveShipmentForGke(input.tenantId, shipment.orderId, tx);
     return tx.shipment.update({
     where: {

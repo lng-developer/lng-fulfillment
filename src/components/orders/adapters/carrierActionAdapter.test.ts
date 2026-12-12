@@ -202,7 +202,7 @@ test("General order statuses: QC, Ship disabled state, and terminal fallback", (
     },
   );
   assert.deepEqual(
-    resolveCarrierRowActions(makeOrder({ status: "RECEIVED" }), makeCtx({ canQc: false })),
+    resolveCarrierRowActions(makeOrder({ status: "RECEIVED" }), makeCtx({ canQc: false, canShip: false })),
     { type: "status_pill", label: "Chờ QC", tone: "warn" },
   );
 
@@ -221,6 +221,25 @@ test("General order statuses: QC, Ship disabled state, and terminal fallback", (
     resolveCarrierRowActions(makeOrder({ status: "CANCELLED" }), makeCtx()),
     { type: "status_pill", label: "—", tone: "neutral" },
   );
+});
+
+test("processing Twinklprint orders can open their detail, while viewers see the status", () => {
+  const order = makeOrder({ status: "IN_PROCESSING", latestCarrierCode: "TWINKLPRINT", latestShipmentStatus: "TRACKING_PENDING" });
+  assert.deepEqual(resolveCarrierRowActions(order, makeCtx()), {
+    type: "actions",
+    actions: [{ key: "twinklprint-open", kind: "open_twinklprint", label: "Xem Twinklprint", variant: "secondary" }],
+  });
+  assert.deepEqual(resolveCarrierRowActions(order, makeCtx({ canShip: false })), {
+    type: "status_pill", label: "Chờ Twinklprint", tone: "warn",
+  });
+});
+
+test("ordinary QC-passed orders retain only the Ship action", () => {
+  const ready = resolveCarrierRowActions(makeOrder({ status: "READY_TO_SHIP" }), makeCtx());
+  assert.deepEqual(ready, {
+    type: "actions",
+    actions: [{ key: "ship-order", kind: "ship", label: "Ship", variant: "primary", disabled: false }],
+  });
 });
 
 test("resolveCarrierMenuActions: resolves general and carrier-specific menu items", () => {

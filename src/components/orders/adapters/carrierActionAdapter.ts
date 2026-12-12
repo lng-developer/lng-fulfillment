@@ -1,6 +1,7 @@
 import type { OrderListItem } from "@/types/orders";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 
-export type CarrierActionKind = "view_shipment" | "print_label" | "qc_pass" | "ship";
+export type CarrierActionKind = "view_shipment" | "print_label" | "qc_pass" | "ship" | "open_twinklprint";
 
 export type CarrierMenuActionKind =
   | "qc_pass"
@@ -246,10 +247,22 @@ const yunExpressAdapter: CarrierUiAdapter = {
   },
 };
 
+const twinklprintAdapter: CarrierUiAdapter = {
+  carrierCode: TWINKLPRINT,
+  displayName: "Twinklprint",
+  matches: (order) => order.latestCarrierCode === TWINKLPRINT,
+  resolveProcessingLabel: (order) => order.latestShipmentStatus === "CREATED" ? "Đã tạo đơn Twinklprint" : "Chờ Twinklprint",
+  resolveShipmentActions: (order, ctx) => {
+    if (order.status !== "IN_PROCESSING" || !ctx.canShip) return null;
+    return [{ key: "twinklprint-open", kind: "open_twinklprint", label: "Xem Twinklprint", variant: "secondary" }];
+  },
+};
+
 export const CARRIER_UI_ADAPTERS: CarrierUiAdapter[] = [
   gkeAdapter,
   viettelPostAdapter,
   yunExpressAdapter,
+  twinklprintAdapter,
 ];
 
 export function getCarrierAdapterByCode(carrierCode: string | null | undefined) {
@@ -309,14 +322,7 @@ export function resolveCarrierRowActions(
     if (ctx.canQc) {
       return {
         type: "actions",
-        actions: [
-          {
-            key: "qc-pass",
-            kind: "qc_pass",
-            label: "QC Pass",
-            variant: "primary",
-          },
-        ],
+        actions: [{ key: "qc-pass", kind: "qc_pass", label: "QC Pass", variant: "primary" }],
       };
     }
     return { type: "status_pill", label: "Chờ QC", tone: "warn" };
@@ -336,15 +342,7 @@ export function resolveCarrierRowActions(
   ) {
     return {
       type: "actions",
-      actions: [
-        {
-          key: "ship-order",
-          kind: "ship",
-          label: "Ship",
-          variant: "primary",
-          disabled: ctx.isBusy || ctx.vpRunning,
-        },
-      ],
+      actions: [{ key: "ship-order", kind: "ship", label: "Ship", variant: "primary", disabled: ctx.isBusy || ctx.vpRunning }],
     };
   }
 
@@ -383,6 +381,7 @@ export function resolveCarrierMenuActions(
 
   if (
     ctx.canCancelYun &&
+    !(order.latestCarrierCode === TWINKLPRINT && order.status === "IN_PROCESSING") &&
     ["CANCELLED", "IN_PROCESSING", "READY_TO_SHIP", "SHIPPED"].includes(order.status)
   ) {
     actions.push({

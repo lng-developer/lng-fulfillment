@@ -24,6 +24,7 @@ import { calculateShipmentCostEstimate } from "@/modules/shipment-cost/estimate"
 import { upsertShipmentCostEstimate } from "@/modules/shipment-cost/repository";
 import { assertTenantYunIossReadyForDestination } from "@/modules/yun-ioss";
 import { AppError } from "@/shared/errors";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import { claimOrderForShipping, releaseFailedShippingClaim } from "@/modules/order/shipping-claim";
 import { createSafeTimingLogger } from "@/shared/timing";
 import {
@@ -983,6 +984,10 @@ export async function preflightShipmentExecution(
     throw new AppError("NOT_FOUND", "Shipment not found.", 404);
   }
 
+  if (shipment.carrierCode === TWINKLPRINT) {
+    throw new AppError("CONFLICT", "Dùng mục Twinklprint trong chi tiết đơn hàng.", 409);
+  }
+
   if (!EXECUTABLE_SHIPMENT_STATUSES.includes(shipment.status as never)) {
     throw new AppError(
       "CONFLICT",
@@ -1047,6 +1052,10 @@ export async function executeShipment(
   });
   const shipment = await getTenantShipmentDetail(tenantId, shipmentId);
   timing("shipmentLoaded", { shipmentStatus: shipment.status });
+
+  if (shipment.carrierCode === TWINKLPRINT) {
+    throw new AppError("CONFLICT", "Dùng mục Twinklprint trong chi tiết đơn hàng.", 409);
+  }
 
   if (!EXECUTABLE_SHIPMENT_STATUSES.includes(shipment.status as never)) {
     throw new AppError(
@@ -1269,6 +1278,9 @@ export async function syncShipmentTracking(
   const shipment = await getTenantShipmentDetail(tenantId, shipmentId);
   if (shipment.status === "CANCELLED") {
     throw new AppError("CONFLICT", "Vận đơn đã hủy; không đồng bộ lại tracking cũ.", 409);
+  }
+  if (shipment.carrierCode === TWINKLPRINT) {
+    throw new AppError("CONFLICT", "Đối soát Twinklprint trong chi tiết đơn hàng.", 409);
   }
   if (shipment.carrierCode === "GKE_LOGISTICS") {
     return syncShipmentYunTracking(tenantId, shipmentId, actor, { syncPortal: true });
@@ -1819,6 +1831,9 @@ export async function syncTrackingBatch(
   actor: ShipmentActor,
   carrierCodeFilter?: string,
 ) {
+  if (carrierCodeFilter && normalizeCarrierCode(carrierCodeFilter) === TWINKLPRINT) {
+    throw new AppError("CONFLICT", "Đối soát từng đơn Twinklprint trong chi tiết đơn hàng.", 409);
+  }
   if (carrierCodeFilter === "VIETTEL_POST") {
     return syncViettelPostTrackingBatch(tenantId, actor);
   }

@@ -15,6 +15,7 @@ import {
 import { toastError, toastSuccess } from "@/lib/toast";
 import { useFocusTrap } from "@/lib/use-focus-trap";
 import { can, type Role } from "@/lib/rbac";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import type { CarrierAccount } from "@/types/settings";
 import { CarrierAccountCard } from "./CarrierAccountCard";
 import { CredentialForm } from "./CredentialForm";
@@ -78,7 +79,7 @@ export function CarrierAccountsTab({ role }: { role: Role }) {
             Carrier Accounts
           </h2>
           <p className="mt-1 text-sm text-[var(--text-secondary)]">
-            Configure tenant carrier accounts and credentials for Viettel Post and YunExpress.
+            Configure carrier and print fulfillment accounts for this tenant.
           </p>
         </div>
         {canManage ? (
@@ -348,11 +349,13 @@ function CreateCarrierAccountModal({
               onChange={(event) => {
                 const code = event.target.value;
                 setCarrierCode(code);
-                if (code === "VIETTEL_POST" && (displayName === "YunExpress" || displayName === "GKE Logistics")) {
+                if (code === TWINKLPRINT) {
+                  setDisplayName("Twinklprint");
+                } else if (code === "VIETTEL_POST" && ["YunExpress", "GKE Logistics", "Twinklprint"].includes(displayName)) {
                   setDisplayName("Viettel Post (Staging)");
                 } else if (
                   code === "YUNEXPRESS_OMS" &&
-                  displayName.startsWith("Viettel Post")
+                  (displayName.startsWith("Viettel Post") || displayName === "Twinklprint")
                 ) {
                   setDisplayName("YunExpress");
                 } else if (code === "GKE_LOGISTICS") {
@@ -364,6 +367,7 @@ function CreateCarrierAccountModal({
               <option value="VIETTEL_POST">Viettel Post</option>
               <option value="YUNEXPRESS_OMS">YunExpress</option>
               <option value="GKE_LOGISTICS">GKE Logistics</option>
+              <option value={TWINKLPRINT}>Twinklprint</option>
             </select>
           </label>
 

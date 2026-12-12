@@ -1,6 +1,7 @@
 "use client";
 
 import { FULFILLMENT_SEARCH_PLACEHOLDER } from "@/shared/fulfillment-search";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 
 import { ExternalLink, RefreshCw, RotateCcw, Truck } from "lucide-react";
 import { Fragment, useEffect, useState } from "react";
@@ -195,16 +196,17 @@ export function ShipmentsTable({
         }
         topSlot={
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f1f2f4] px-4">
-            <div className="flex gap-5 overflow-x-auto">
+            <div className="flex min-w-0 max-w-full gap-5 overflow-x-auto overflow-y-hidden">
               {CARRIER_TABS.map((tab) => {
                 const active = carrierFilter === tab.value;
                 return (
                   <button
+                    aria-pressed={active}
                     className={cn(
-                      "relative whitespace-nowrap py-3 text-xs font-medium transition-colors hover:text-[#202223]",
+                      "shrink-0 whitespace-nowrap border-b-2 py-3 text-xs font-medium transition-colors hover:text-[#202223]",
                       active
-                        ? "-mb-px border-b-2 border-[#008060] font-semibold text-[#008060]"
-                        : "text-[#6d7175]",
+                        ? "border-[#008060] font-semibold text-[#008060]"
+                        : "border-transparent text-[#6d7175]",
                     )}
                     key={tab.value}
                     onClick={() => { setCarrierFilter(tab.value); setPage(1); }}
@@ -219,15 +221,17 @@ export function ShipmentsTable({
             <div className="flex flex-wrap items-center gap-2 py-2">
               {can.syncTracking(role) && (
                 <>
-                  <Button
-                    isLoading={isBatchSyncing}
-                    leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
-                    onClick={handleCarrierSync}
-                    size="sm"
-                    variant="secondary"
-                  >
-                    {activeCarrierAdapter ? `Đồng bộ ${activeCarrierAdapter.displayName}` : "Đồng bộ hãng"}
-                  </Button>
+                  {carrierFilter !== TWINKLPRINT ? (
+                    <Button
+                      isLoading={isBatchSyncing}
+                      leftIcon={<RefreshCw className="h-3.5 w-3.5" />}
+                      onClick={handleCarrierSync}
+                      size="sm"
+                      variant="secondary"
+                    >
+                      {activeCarrierAdapter ? `Đồng bộ ${activeCarrierAdapter.displayName}` : "Đồng bộ hãng"}
+                    </Button>
+                  ) : null}
                   <Button
                     isLoading={isEtsySyncing}
                     leftIcon={<RefreshCw className="h-3.5 w-3.5" />}

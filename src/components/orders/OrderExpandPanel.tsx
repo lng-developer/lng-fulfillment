@@ -18,6 +18,7 @@ import {
 import { useState } from "react";
 import { StatusBadge, formatStatus } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
+import { TwinklprintOrderPanel } from "./TwinklprintOrderPanel";
 import type {
   OrderDetail,
   OrderDetailItem,
@@ -42,9 +43,17 @@ type RecipientAddress = {
 export function OrderExpandPanel({
   order,
   isLoading = false,
+  canUseTwinklprint = false,
+  twinklprintOpen,
+  onTwinklprintOpenChange,
+  onTwinklprintChanged,
 }: {
   order: OrderDetail | null;
   isLoading?: boolean;
+  canUseTwinklprint?: boolean;
+  twinklprintOpen?: boolean;
+  onTwinklprintOpenChange?: (open: boolean) => void;
+  onTwinklprintChanged?: () => void;
 }) {
   if (isLoading || !order) {
     return <OrderExpandSkeleton />;
@@ -69,6 +78,10 @@ export function OrderExpandPanel({
         </div>
 
         {hasSellerOrScaler ? <StatusHistoryCard order={order} /> : null}
+        {canUseTwinklprint ? (
+          <TwinklprintOrderPanel key={order.id} order={order} open={twinklprintOpen}
+            onOpenChange={onTwinklprintOpenChange} onChanged={onTwinklprintChanged} />
+        ) : null}
 
         <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
           <PanelCard

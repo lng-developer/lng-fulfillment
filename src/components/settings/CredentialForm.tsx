@@ -9,6 +9,7 @@ import {
   fetchGkeLogisticsServices,
   saveGkeLogisticsCredential,
   saveCredential,
+  saveTwinklprintCredential,
   saveViettelPostCredential,
   type GkeLogisticsCredentialFormValues,
   type GkeLogisticsServiceItem,
@@ -16,6 +17,7 @@ import {
 } from "@/lib/api/carrier-accounts";
 import { toastError } from "@/lib/toast";
 import { useFocusTrap } from "@/lib/use-focus-trap";
+import { TWINKLPRINT } from "@/shared/twinklprint";
 import type {
   CarrierAccount,
   CredentialFormValues,
@@ -74,6 +76,7 @@ export function CredentialForm({
 }) {
   const isViettelPost = account.carrierCode === "VIETTEL_POST";
   const isGkeLogistics = account.carrierCode === "GKE_LOGISTICS";
+  const isTwinklprint = account.carrierCode === TWINKLPRINT;
   const isStagingAccount =
     account.displayName.toLowerCase().includes("staging") ||
     account.displayName.toLowerCase().includes("dev");
@@ -81,6 +84,8 @@ export function CredentialForm({
   const existingConfig = account.credential?.safeConfig as
     | Record<string, unknown>
     | undefined;
+  const [twinklprintToken, setTwinklprintToken] = useState("");
+  const [twinklprintEnabled, setTwinklprintEnabled] = useState(existingConfig?.liveEnabled === true);
 
   const [values, setValues] = useState<CredentialFormValues>(() => ({
     ...EMPTY_FORM,
@@ -252,6 +257,9 @@ export function CredentialForm({
       } else if (isGkeLogistics) {
         await saveGkeLogisticsCredential(account.id, gkeValues);
         setGkeValues(EMPTY_GKE_FORM);
+      } else if (isTwinklprint) {
+        await saveTwinklprintCredential(account.id, twinklprintToken, twinklprintEnabled);
+        setTwinklprintToken("");
       } else {
         await saveCredential(account.id, values);
         setValues(EMPTY_FORM);
@@ -262,6 +270,8 @@ export function CredentialForm({
         setVpValues((cur) => ({ ...cur, clientSecret: "" }));
       } else if (isGkeLogistics) {
         setGkeValues((cur) => ({ ...cur, password: "" }));
+      } else if (isTwinklprint) {
+        setTwinklprintToken("");
       } else {
         setValues((cur) => ({ ...cur, apiSecret: "" }));
       }
@@ -647,6 +657,20 @@ export function CredentialForm({
                 {error}
               </div>
             ) : null}
+          </div>
+        ) : isTwinklprint ? (
+          <div className="grid gap-4 px-6 py-5">
+            <label className="grid gap-1.5 text-xs font-semibold text-[#4a4a4a]">
+              Twinklprint API token
+              <input className="h-9 rounded-md border border-[#c9cccf] px-3" type="password" autoComplete="new-password"
+                required value={twinklprintToken} onChange={(event) => setTwinklprintToken(event.target.value)} />
+            </label>
+            <label className="flex items-center gap-2 text-xs text-[#4a4a4a]">
+              <input type="checkbox" checked={twinklprintEnabled} onChange={(event) => setTwinklprintEnabled(event.target.checked)} />
+              Cho phép tạo đơn Twinklprint bằng token này
+            </label>
+            <p className="text-xs text-[#4a4a4a]">Dùng testing token cho lần kiểm thử đầu tiên.</p>
+            {error ? <p role="alert" className="text-xs text-rose-700">{error}</p> : null}
           </div>
         ) : isGkeLogistics ? (
           <div className="grid gap-4 px-6 py-5">

@@ -215,3 +215,10 @@ export async function disableCredential(
     { method: "PATCH" },
   );
 }
+
+export async function saveTwinklprintCredential(carrierAccountId: string, token: string, liveEnabled: boolean) {
+  await apiFetch<ApiSuccess<unknown>>(`/api/tenants/current/carrier-accounts/${carrierAccountId}/credentials`, {
+    method: "POST",
+    body: JSON.stringify({ credentialType: "API_KEY", mode: "encryptedPayload", credentials: { token, liveEnabled } }),
+  });
+}
