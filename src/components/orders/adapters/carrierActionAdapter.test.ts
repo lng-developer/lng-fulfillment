@@ -234,6 +234,16 @@ test("processing Twinklprint orders can open their detail, while viewers see the
   });
 });
 
+test("VP failed attempts can be checked with Sync, and tracking blocks another Ship", () => {
+  const order = makeOrder({ latestCarrierCode: "VIETTEL_POST", latestShipmentStatus: "FAILED_CREATE", latestShipmentId: "vp" });
+  const ctx = makeMenuCtx({ latestShipmentId: "vp" });
+  assert.ok(resolveCarrierMenuActions(order, ctx).some(action => action.kind === "sync_vp"));
+  assert.ok(!resolveCarrierMenuActions(order, { ...ctx, canSyncTracking: false }).some(action => action.kind === "sync_vp"));
+  const withTracking = resolveCarrierRowActions({ ...order, latestTrackingNumber: "9214" }, { ...ctx, hasTracking: true });
+  assert.equal(withTracking.type, "actions");
+  assert.deepEqual(withTracking.actions.map(action => action.kind), ["view_shipment"]);
+});
+
 test("ordinary QC-passed orders retain only the Ship action", () => {
   const ready = resolveCarrierRowActions(makeOrder({ status: "READY_TO_SHIP" }), makeCtx());
   assert.deepEqual(ready, {

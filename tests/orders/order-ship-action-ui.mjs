@@ -33,7 +33,7 @@ try {
 
  const ready=page.locator('tbody tr').filter({hasText:'ready-order'});
  assert.equal(await ready.getByRole('button',{name:'Ship',exact:true}).count(),1);
- assert.equal(await ready.getByText(/Tài khoản Viettel Post không đủ số dư/).count(),1);
+ await ready.getByText('Tài khoản Viettel Post không đủ số dư',{exact:true}).waitFor({timeout:3000});
  assert.equal(await page.locator('tbody tr').filter({hasText:'cancelled-order'}).getByRole('button',{name:'Ship',exact:true}).count(),0);
  assert.equal(await page.locator('tbody tr').filter({hasText:'label-order'}).getByRole('button',{name:'In nhãn',exact:true}).count(),1);
  const selectBatch = page.getByRole('checkbox',{name:'Chọn tối đa 10 đơn trên trang',exact:true});
@@ -41,9 +41,11 @@ try {
  await page.getByRole('checkbox',{name:'Chọn đơn batch-15',exact:true}).waitFor();
  await selectBatch.check();
  const batchActions = page.getByRole('region',{name:'Thao tác đơn đã chọn'});
- for (const name of ['Gửi VP (7)','Gửi Yun (7)','Lấy / In nhãn','Xuất (10)','Bỏ chọn']) {
+ assert.equal(await batchActions.getByRole('button',{name:/^Gửi Yun/}).count(),0);
+ for (const name of ['Gửi VP (7)','Lấy / In nhãn','Xuất (10)','Bỏ chọn']) {
    assert.equal(await batchActions.getByRole('button',{name,exact:true}).count(),1);
-   assert.equal(await page.getByRole('button',{name,exact:true}).count(),1);
+   // Export is also available in the order filter bar.
+   assert.equal(await page.getByRole('button',{name,exact:true}).count(),name==='Xuất (10)'?2:1);
  }
  assert.equal(await page.locator('tbody input[type=checkbox]:checked').count(),10);
  assert.equal(await selectBatch.isChecked(),true);
@@ -61,7 +63,7 @@ try {
  await selectBatch.check();
  assert.equal(await page.locator('tbody input[type=checkbox]:checked').count(),5);
  assert.equal(await batchActions.getByRole('button',{name:'Lấy / In nhãn',exact:true}).isEnabled(),true);
- assert.equal(await batchActions.getByRole('button',{name:'Gửi VP (0)',exact:true}).isDisabled(),true);
+ assert.equal(await batchActions.getByRole('button',{name:/^Gửi VP/}).count(),0);
  await page.evaluate(()=>{delete window.testRows;window.render('OWNER','original');});
  await page.getByRole('checkbox',{name:'Chọn đơn batch-15',exact:true}).waitFor({state:'detached'});
  await page.evaluate(()=>window.render('VIEWER'));

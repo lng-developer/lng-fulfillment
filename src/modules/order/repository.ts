@@ -715,7 +715,7 @@ function toOrderDetail(row: Prisma.OrderGetPayload<{ select: typeof orderDetailS
       labelUrl: shipment.labelUrl,
       failure:
         shipment.status === "FAILED_CREATE"
-          ? buildShipmentFailureSummary(shipment.metadata)
+          ? buildShipmentFailureSummary(shipment.metadata, shipment)
           : null,
       cost: shipment.cost ? toShipmentCostSummary(shipment.cost) : null,
       createdAt: shipment.createdAt,

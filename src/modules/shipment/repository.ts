@@ -1199,6 +1199,7 @@ export async function updateShipmentExecutionFailed(input: {
 export async function updateShipmentTrackingSyncResult(input: {
   tenantId: string;
   shipmentId: string;
+  vpRecovery?: Pick<ShipmentDetail, "orderId" | "createdAt" | "updatedAt" | "carrierAccountId" | "vpSubmission">;
   status: ShipmentStatus;
   trackingNumber?: string | null;
   carrierShipmentId?: string | null;
@@ -1214,6 +1215,47 @@ export async function updateShipmentTrackingSyncResult(input: {
   actorId?: string;
 }): Promise<ShipmentDetail> {
   const row = await prisma.$transaction(async (tx) => {
+    const recovery = input.vpRecovery;
+    if (recovery) {
+      const { tenantId, shipmentId, actorId, actorType } = input;
+      const { orderId, vpSubmission, carrierAccountId } = recovery;
+      if (!vpSubmission || !carrierAccountId || vpSubmission.carrierAccountId !== carrierAccountId ||
+          !input.trackingNumber || !input.carrierShipmentId) {
+        throw new AppError("CONFLICT", "Cần đối soát lại tài khoản Viettel Post.", 409);
+      }
+      const duplicate = await tx.shipment.findFirst({
+        where: {
+          tenantId, id: { not: shipmentId }, carrierCode: "VIETTEL_POST",
+          OR: [{ trackingNumber: input.trackingNumber }, { carrierShipmentId: input.carrierShipmentId }],
+        },
+        select: { id: true },
+      });
+      if (duplicate) throw new AppError("CONFLICT", "Mã vận đơn hoặc tracking đã gắn với vận đơn khác. Cần đối soát.", 409);
+      const changed = await tx.order.updateMany({
+        where: {
+          id: orderId, tenantId, status: { in: ["READY_TO_SHIP", "FULFILLED"] },
+          AND: [
+            { metadata: { path: ["vpSubmission", "reference"], equals: vpSubmission.reference } },
+            { metadata: { path: ["vpSubmission", "carrierAccountId"], equals: carrierAccountId } },
+            { metadata: { path: ["vpSubmissionInFlight"], equals: false } },
+          ],
+          shipments: { none: {
+            tenantId, id: { not: shipmentId },
+            OR: [
+              { createdAt: { gte: recovery.createdAt } },
+              { status: { notIn: ["FAILED_CREATE", "CANCELLED"] } },
+              { status: "FAILED_CREATE", OR: [{ trackingNumber: { not: null } }, { carrierShipmentId: { not: null } }] },
+            ],
+          } },
+        },
+        data: { status: "IN_PROCESSING" },
+      });
+      if (!changed.count) throw new AppError("CONFLICT", "Đơn đã thay đổi hoặc có vận đơn khác. Tải lại để đối soát.", 409);
+      await tx.orderStatusHistory.create({ data: {
+        tenantId, orderId, actorId, actorType, status: "IN_PROCESSING",
+        note: "Viettel Post shipment recovered from verified tracking sync.",
+      } });
+    }
     const shipmentMetadata = (input.carrierName || input.carrierMetadata)
       ? await tx.shipment.findFirst({
           where: { id: input.shipmentId, tenantId: input.tenantId },
@@ -1237,7 +1279,10 @@ export async function updateShipmentTrackingSyncResult(input: {
       where: {
         id: input.shipmentId,
         tenantId: input.tenantId,
-        status: { not: "CANCELLED" },
+        ...(recovery ? {
+          status: "FAILED_CREATE" as const, orderId: recovery.orderId, carrierCode: "VIETTEL_POST",
+          carrierAccountId: recovery.carrierAccountId, updatedAt: recovery.updatedAt,
+        } : { status: { not: "CANCELLED" as const } }),
       },
       data: {
         status: input.status,
@@ -1303,7 +1348,7 @@ export async function updateShipmentTrackingSyncResult(input: {
     }
 
     return row;
-  });
+  }, input.vpRecovery ? { isolationLevel: "Serializable" } : undefined);
 
   return toShipmentDetail(row);
 }

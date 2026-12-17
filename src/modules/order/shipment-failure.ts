@@ -1,3 +1,5 @@
+import { getShipmentIssue } from "@/shared/shipment-issue";
+
 export type ShipmentFailureSummary = {
   carrierCode: string | null;
   code: string | null;
@@ -7,12 +9,20 @@ export type ShipmentFailureSummary = {
 
 export function buildShipmentFailureSummary(
   metadata: unknown,
+  shipment?: { carrierCode: string | null; trackingNumber?: string | null; carrierShipmentId?: string | null },
 ): ShipmentFailureSummary | null {
   const carrier = readRecord(readRecord(metadata)?.carrier);
   if (!carrier) {
     return null;
   }
 
+  const carrierCode = shipment?.carrierCode ?? readString(carrier.carrierCode);
+  if (carrierCode === "VIETTEL_POST" || carrierCode === "GKE_LOGISTICS") {
+    return {
+      carrierCode, code: null, remarks: [],
+      message: getShipmentIssue({ ...shipment, carrierCode, metadata, status: "FAILED_CREATE" })!,
+    };
+  }
   const safeMetadata = readRecord(carrier.safeMetadata) ?? carrier;
   const remarks = readStringArray(safeMetadata.itemRemarks);
   const message =

@@ -10,6 +10,7 @@ import { PrintLabelModal } from "./PrintLabelModal";
 import { OrdersFilterBar } from "./OrdersFilterBar";
 import {
   hasGkeShipment,
+  hasVpShipment,
   isVpPrintableOrder,
   resolveCarrierBatchActions,
   resolveCarrierMenuActions,
@@ -630,7 +631,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
     (o) => o.status === "RECEIVED" || o.status === "ON_HOLD",
   );
   const shipEligibleOrders = selectedOrders.filter(
-    (o) => (o.status === "READY_TO_SHIP" || o.status === "FULFILLED") && !hasGkeShipment(o),
+    (o) => (o.status === "READY_TO_SHIP" || o.status === "FULFILLED") && !hasGkeShipment(o) && !hasVpShipment(o),
   );
 
   return (
@@ -968,8 +969,13 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                               copyValue={order.latestShipmentIssue || "Vận đơn có lỗi — cần kiểm tra hãng vận chuyển"}
                               tone="danger"
                             >
-                              <StatusBadge status={order.status} />
-                              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#d72c0d]" aria-hidden />
+                              <span className="flex max-w-44 flex-col items-center gap-1">
+                                <StatusBadge status={order.status} />
+                                <span className="flex items-start gap-1 whitespace-normal text-left text-[11px] font-medium leading-4 text-red-700">
+                                  <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+                                  {order.latestShipmentIssue?.split(". ")[0] || "Vận đơn cần đối soát"}
+                                </span>
+                              </span>
                             </HoverCopy>
                           ) : (
                             <StatusBadge status={order.status} />

@@ -24,6 +24,7 @@ import { calculateShipmentCostEstimate } from "@/modules/shipment-cost/estimate"
 import { upsertShipmentCostEstimate } from "@/modules/shipment-cost/repository";
 import { assertTenantYunIossReadyForDestination } from "@/modules/yun-ioss";
 import { AppError } from "@/shared/errors";
+import { getCarrierGuidance } from "@/shared/shipment-issue";
 import { TWINKLPRINT } from "@/shared/twinklprint";
 import { claimOrderForShipping, releaseFailedShippingClaim } from "@/modules/order/shipping-claim";
 import { createSafeTimingLogger } from "@/shared/timing";
@@ -98,6 +99,7 @@ import {
 } from "./tracking-sync-batch";
 import { RESETTABLE_ORDER_STATUSES, verifyResetShipments } from "./reset-policy";
 import { matchesViettelShipment } from "./viettel-shipment-match";
+import { resolveFailedVpTracking } from "./vp-tracking-recovery";
 import { shouldApplyTrackingStatusTransition } from "./tracking-status-reconciliation";
 
 const EXECUTABLE_SHIPMENT_STATUSES = ["DRAFT", "FAILED_CREATE"] as const;
@@ -736,7 +738,7 @@ export async function shipOrdersBatchWithYun(
         success: false,
         error: {
           code: appError.code,
-          message: appError.message,
+          message: getCarrierGuidance(input.carrierCode ?? "VIETTEL_POST", appError.message) ?? appError.message,
           details: appError.details,
         },
       });
@@ -1398,26 +1400,27 @@ async function syncShipmentYunTracking(
       normalizedCarrierCode,
       shipment.carrierAccountId,
     );
-    const tracking = await adapter.getTracking(
-      {
-        tenantId,
-        shipmentId,
-        carrierCode: normalizedCarrierCode,
-        carrierShipmentId: shipment.carrierShipmentId,
-        trackingNumber: shipment.trackingNumber,
-        customerOrderNumber,
-      },
-      {
-        tenantId,
-        credentials: runtimeCredentials,
-      },
-    );
-
-    const statusDecision = chooseTrackingShipmentStatus(
-      shipment,
-      tracking.status ?? null,
-      tracking.latestEvent?.eventTime ?? null,
-    );
+    const context = { tenantId, credentials: runtimeCredentials };
+    const recovering = normalizedCarrierCode === "VIETTEL_POST" && shipment.status === "FAILED_CREATE";
+    if (recovering && (!shipment.carrierAccountId || runtimeCredentials.carrierAccountId !== shipment.carrierAccountId ||
+        shipment.vpSubmission?.carrierAccountId !== shipment.carrierAccountId)) {
+      throw new AppError("CONFLICT", "Không tìm thấy tài khoản Viettel Post đã dùng cho vận đơn này.", 409);
+    }
+    const recovery = recovering
+      ? resolveFailedVpTracking(shipment, runtimeCredentials.carrierAccountId,
+          await lookupViettelPostOrderShipments(context, shipment.externalOrderId, fetch, true))
+      : null;
+    const tracking: GetCarrierTrackingResult = recovery ?? await adapter.getTracking({
+      tenantId,
+      shipmentId,
+      carrierCode: normalizedCarrierCode,
+      carrierShipmentId: shipment.carrierShipmentId,
+      trackingNumber: shipment.trackingNumber,
+      customerOrderNumber,
+    }, context);
+    const statusDecision = recovery
+      ? { nextStatus: recovery.status, note: "Viettel Post shipment verified after failed creation. Tracking restored." }
+      : chooseTrackingShipmentStatus(shipment, tracking.status ?? null, tracking.latestEvent?.eventTime ?? null);
     const nextTrackingNumber =
       tracking.trackingNumber && tracking.trackingNumber !== shipment.trackingNumber
         ? tracking.trackingNumber
@@ -1441,9 +1444,10 @@ async function syncShipmentYunTracking(
     const updatedShipment = await updateShipmentTrackingSyncResult({
       tenantId,
       shipmentId,
+      vpRecovery: recovery ? shipment : undefined,
       status: statusDecision.nextStatus,
-      trackingNumber: nextTrackingNumber,
-      carrierShipmentId: nextCarrierShipmentId,
+      trackingNumber: recovery?.trackingNumber ?? nextTrackingNumber,
+      carrierShipmentId: recovery?.carrierShipmentId ?? nextCarrierShipmentId,
       carrierName: tracking.provider?.carrierName,
       labelUrl: nextLabelUrl,
       carrierMetadata: tracking.metadata?.safe,
@@ -1650,6 +1654,7 @@ export async function syncViettelPostTrackingBatch(
 
   let updated = 0;
   let created = 0;
+  const recoveryFailures: Array<{ shipmentId: string; outcome: "failed"; errorCode: string }> = [];
 
   for (const order of matchedOrders) {
     const vtp = vtpItems.find((it) =>
@@ -1700,6 +1705,17 @@ export async function syncViettelPostTrackingBatch(
     if (order.shipments.length > 0) {
       for (const s of order.shipments) {
         if (s.status === "CANCELLED" || s.carrierCode !== "VIETTEL_POST" || !creds?.carrierAccountId || s.carrierAccountId !== creds.carrierAccountId || !matchesViettelShipment(s, vtp)) continue;
+        if (s.status === "FAILED_CREATE") {
+          // A batch snapshot alone cannot prove which submission succeeded.
+          try {
+            await syncShipmentTracking(tenantId, s.id, actor, { refreshCompleted: true });
+            updated++;
+          } catch (error) {
+            reconciliation.reviewRequired++;
+            recoveryFailures.push({ shipmentId: s.id, outcome: "failed", errorCode: error instanceof AppError ? error.code : "TRACKING_FAILED" });
+          }
+          continue;
+        }
         const needsUpdate =
           s.trackingNumber !== trackingNumber ||
           (carrierShipmentId && s.carrierShipmentId !== carrierShipmentId) ||
@@ -1762,15 +1778,10 @@ export async function syncViettelPostTrackingBatch(
     attempted: vtpItems.length,
     synced: updated + created,
     noActualShipEvent: 0,
-    failed: 0,
+    failed: recoveryFailures.length,
     portalSynced: 0,
     portalFailed: 0,
-    results: [] as Array<{
-      shipmentId: string;
-      outcome: "synced" | "no_actual_ship_event" | "failed" | "portal";
-      portalTrackingSyncState?: "SYNCED" | "FAILED" | null;
-      errorCode?: string;
-    }>,
+    results: recoveryFailures,
     updated,
     created,
     reconciliation,

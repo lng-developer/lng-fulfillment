@@ -115,7 +115,8 @@ export function hasVpShipment(
     Boolean(shipmentId) &&
     order.latestCarrierCode === "VIETTEL_POST" &&
     Boolean(order.latestShipmentStatus) &&
-    !["DRAFT", "FAILED_CREATE", "CANCELLED"].includes(order.latestShipmentStatus ?? "")
+    !["DRAFT", "CANCELLED"].includes(order.latestShipmentStatus ?? "") &&
+    (order.latestShipmentStatus !== "FAILED_CREATE" || Boolean(order.latestTrackingNumber || order.latestLabelUrl))
   );
 }
 
@@ -180,7 +181,9 @@ const viettelPostAdapter: CarrierUiAdapter = {
     return actions;
   },
   resolveMenuActions: (order, ctx) => {
-    if (!hasVpShipment(order, ctx.latestShipmentId) || !ctx.canSyncTracking) {
+    const canCheckFailure = order.latestShipmentStatus === "FAILED_CREATE" &&
+      Boolean(ctx.latestShipmentId) && ["READY_TO_SHIP", "FULFILLED"].includes(order.status);
+    if (!ctx.canSyncTracking || (!canCheckFailure && !hasVpShipment(order, ctx.latestShipmentId))) {
       return [];
     }
     return [

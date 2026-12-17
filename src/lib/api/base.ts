@@ -1,3 +1,5 @@
+import { getCarrierGuidance } from "@/shared/shipment-issue";
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
@@ -71,6 +73,12 @@ export function unwrapData<TData, TMeta = unknown>(
 export function getErrorMessage(error: unknown): string {
   if (!(error instanceof ApiError)) {
     return "Something went wrong. Please try again.";
+  }
+
+  if (error.code === "CARRIER_ERROR") {
+    const carrierCode = readString(readRecord(error.details)?.carrierCode);
+    const guidance = getCarrierGuidance(carrierCode, error.message);
+    if (guidance) return guidance;
   }
 
   if (error.status === 401) {

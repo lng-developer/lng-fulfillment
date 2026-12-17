@@ -15,7 +15,6 @@ import {
   UserRound,
   UsersRound,
 } from "lucide-react";
-import { useState } from "react";
 import { StatusBadge, formatStatus } from "@/components/ui/StatusBadge";
 import { cn } from "@/lib/utils";
 import { TwinklprintOrderPanel } from "./TwinklprintOrderPanel";
@@ -27,7 +26,6 @@ import type {
   PortalFileLinks,
   PortalListingSummary,
   PortalPersonSummary,
-  ShipmentFailureSummary,
   ShipmentCostSummary,
 } from "@/types/orders";
 
@@ -67,9 +65,19 @@ export function OrderExpandPanel({
   return (
     <div className="[contain-intrinsic-size:auto_680px] [content-visibility:auto] bg-slate-50 border-t border-b border-slate-200 px-4 py-4 sm:px-6">
       <div className="grid gap-3">
+        {shipmentFailure && (
+          <div className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs leading-relaxed text-red-900">
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <div>
+              <strong>Không tạo được vận đơn</strong>
+              {shipmentFailure.code && <span className="ml-2 font-mono">{shipmentFailure.code}</span>}
+              <p className="break-words">{shipmentFailure.message}</p>
+            </div>
+          </div>
+        )}
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <OrderSummaryCard order={order} />
-          <RecipientCard failure={shipmentFailure} order={order} />
+          <RecipientCard order={order} />
           {hasSellerOrScaler ? (
             <SellerScalerCard order={order} />
           ) : (
@@ -219,14 +227,7 @@ function OrderSummaryCard({ order }: { order: OrderDetail }) {
   );
 }
 
-function RecipientCard({
-  order,
-  failure,
-}: {
-  order: OrderDetail;
-  failure: ShipmentFailureSummary | null;
-}) {
-  const [showFailure, setShowFailure] = useState(false);
+function RecipientCard({ order }: { order: OrderDetail }) {
   const address = getRecipientAddress(order.recipientAddress);
   const city = address?.city ?? order.destinationCity;
   const state = address?.state ?? order.destinationState;
@@ -248,36 +249,7 @@ function RecipientCard({
   ].filter((row) => hasText(row.value));
 
   return (
-    <PanelCard
-      icon={<UserRound />}
-      title={
-        <span className="inline-flex items-center gap-1.5">
-          Recipient
-          {failure ? (
-            <button
-              aria-label="Show YunExpress recipient error"
-              className="inline-flex h-4 w-4 items-center justify-center rounded-full text-[var(--danger)] transition-colors hover:bg-[var(--danger-bg)]"
-              onClick={() => setShowFailure((current) => !current)}
-              title={failure.message}
-              type="button"
-            >
-              <AlertCircle className="h-3.5 w-3.5" aria-hidden />
-            </button>
-          ) : null}
-        </span>
-      }
-    >
-      {failure && showFailure ? (
-        <div className="mb-2 rounded-sm border border-red-200 bg-red-50 px-2.5 py-2 text-[11px] text-red-800">
-          <div className="font-semibold">YunExpress rejected this shipment.</div>
-          <div className="mt-1 leading-relaxed">{failure.message}</div>
-          {failure.code ? (
-            <div className="mt-1 font-mono text-[10px] text-red-700">
-              Code: {failure.code}
-            </div>
-          ) : null}
-        </div>
-      ) : null}
+    <PanelCard icon={<UserRound />} title="Recipient">
       {rows.length ? (
         rows.map((row) => (
           <KeyValue key={row.label} label={row.label} value={row.value} />

@@ -28,8 +28,13 @@ export function ShipmentStatus({ shipment }: { shipment: ShipmentListItem }) {
       copyValue={shipment.carrierIssue}
       tone="danger"
     >
-      {badge}
-      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#d72c0d]" aria-hidden />
+      <span className="flex max-w-52 flex-col items-start gap-1">
+        {badge}
+        <span className="flex items-start gap-1 whitespace-normal text-[11px] font-medium leading-4 text-red-700">
+          <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
+          {shipment.carrierIssue.split(". ")[0]}
+        </span>
+      </span>
     </HoverCopy>
   );
 }
