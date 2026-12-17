@@ -966,14 +966,15 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                           {(order.latestShipmentIssue || order.latestShipmentStatus === "EXCEPTION") ? (
                             <HoverCopy
                               copyLabel="Sao chép lỗi"
+                              popoverText="Nhấn để sao chép lỗi"
                               copyValue={order.latestShipmentIssue || "Vận đơn có lỗi — cần kiểm tra hãng vận chuyển"}
                               tone="danger"
                             >
-                              <span className="flex max-w-44 flex-col items-center gap-1">
+                              <span className="flex w-52 max-w-full flex-col items-center gap-1">
                                 <StatusBadge status={order.status} />
                                 <span className="flex items-start gap-1 whitespace-normal text-left text-[11px] font-medium leading-4 text-red-700">
                                   <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
-                                  {order.latestShipmentIssue?.split(". ")[0] || "Vận đơn cần đối soát"}
+                                  {order.latestShipmentIssue || "Vận đơn cần đối soát"}
                                 </span>
                               </span>
                             </HoverCopy>

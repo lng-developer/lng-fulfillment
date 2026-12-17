@@ -16,6 +16,20 @@ for (const [carrierCode, message, expected] of [
   assert.equal(buildShipmentFailureSummary({ carrier })?.message, issue);
 }
 
+const gkeLogin = {
+  carrierCode: "GKE_LOGISTICS", message: "GKE Logistics authentication failed.",
+  safeMetadata: { detail: ["Wrong username or password"], rawPayload: "private@example.test" },
+};
+const saved = { carrierCode: gkeLogin.carrierCode, status: "FAILED_CREATE", metadata: { carrier: gkeLogin } };
+const loginIssue = getShipmentIssue(saved)!;
+assert.match(loginIssue, /GKE Logistics.*sai tên đăng nhập hoặc mật khẩu/i);
+assert.match(loginIssue, /Carrier Accounts/);
+assert.equal(buildShipmentFailureSummary(saved.metadata)?.message, loginIssue);
+assert.equal(getErrorMessage(new ApiError(502, "CARRIER_ERROR", loginIssue)), loginIssue);
+assert.equal(getShipmentIssue({ ...saved, status: "TRACKING_PENDING" }), null);
+assert.doesNotMatch(loginIssue, /private@/);
+assert.doesNotMatch(getShipmentIssue({ ...saved, metadata: { carrier: { ...gkeLogin, safeMetadata: {} } } })!, /sai tên đăng nhập/i);
+
 const error = new ApiError(
   502,
   "CARRIER_ERROR",

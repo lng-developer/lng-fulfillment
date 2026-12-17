@@ -33,7 +33,15 @@ try {
 
  const ready=page.locator('tbody tr').filter({hasText:'ready-order'});
  assert.equal(await ready.getByRole('button',{name:'Ship',exact:true}).count(),1);
- await ready.getByText('Tài khoản Viettel Post không đủ số dư',{exact:true}).waitFor({timeout:3000});
+ await ready.locator('button').getByText(rows[1].latestShipmentIssue,{exact:true}).waitFor({timeout:3000});
+ const gkeIssue = 'GKE Logistics báo sai tên đăng nhập hoặc mật khẩu. Kiểm tra tài khoản GKE trong Settings → Carrier Accounts.';
+ await page.evaluate(({row,issue})=>{
+   window.testRows=[{...row,latestCarrierCode:'GKE_LOGISTICS',latestShipmentId:'failed-gke',latestShipmentIssue:issue}];
+   window.render('OWNER','gke-error');
+ },{row:rows[1],issue:gkeIssue});
+ await page.locator('tbody button').getByText(gkeIssue,{exact:true}).waitFor({timeout:3000});
+ await page.evaluate(()=>{delete window.testRows;window.render('OWNER','after-gke');});
+ await pending.waitFor();
  assert.equal(await page.locator('tbody tr').filter({hasText:'cancelled-order'}).getByRole('button',{name:'Ship',exact:true}).count(),0);
  assert.equal(await page.locator('tbody tr').filter({hasText:'label-order'}).getByRole('button',{name:'In nhãn',exact:true}).count(),1);
  const selectBatch = page.getByRole('checkbox',{name:'Chọn tối đa 10 đơn trên trang',exact:true});

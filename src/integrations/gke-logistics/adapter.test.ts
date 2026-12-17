@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { mapCarrierErrorToAppError } from "@/modules/carrier/errors";
+import { getShipmentIssue } from "@/shared/shipment-issue";
 import type { CreateCarrierShipmentInput } from "@/modules/carrier/types";
 import {
   createGkeLogisticsAdapter,
@@ -73,6 +75,40 @@ function context() {
     credentials: { source: "tenantCredential" as const, payload: config },
   };
 }
+
+test("GKE login rejection stops creation and never becomes a Fulfillment session error", async () => {
+  for (const status of [200, 401, 403]) {
+    const requests: string[] = [];
+    const adapter = createGkeLogisticsAdapter({
+      fetchImpl: async url => {
+        requests.push(String(url));
+        return Response.json({ success: false, code: 401, detail: "Wrong username or password" }, { status });
+      },
+    });
+    await assert.rejects(adapter.createShipment(shipmentInput, context()), error => {
+      const mapped = mapCarrierErrorToAppError(error);
+      assert.equal(mapped.code, "CARRIER_ERROR");
+      assert.equal(mapped.status, 502);
+      assert.match(mapped.message, /GKE Logistics.*sai tên đăng nhập hoặc mật khẩu/i);
+      const carrier = { message: mapped.message, ...(mapped.details as object) };
+      assert.equal(getShipmentIssue({ carrierCode: "GKE_LOGISTICS", status: "FAILED_CREATE", metadata: { carrier } }), mapped.message);
+      return true;
+    });
+    assert.deepEqual(requests, [`${config.baseUrl}/auth/login/`]);
+  }
+});
+
+test("unrecognized GKE login failures omit the raw response and avoid blaming credentials", async () => {
+  const adapter = createGkeLogisticsAdapter({
+    fetchImpl: async () => Response.json({ success: false, msg: "private@example.test" }, { status: 403 }),
+  });
+  await assert.rejects(adapter.createShipment(shipmentInput, context()), error => {
+    const mapped = mapCarrierErrorToAppError(error);
+    assert.match(mapped.message, /đăng nhập.*GKE Logistics/i);
+    assert.doesNotMatch(mapped.message + JSON.stringify(mapped.details), /private@|sai tên đăng nhập/i);
+    return true;
+  });
+});
 
 test("maps order creation to GKE parcel_list with nested item_list", async () => {
   const requests: Array<{ url: string; init?: RequestInit }> = [];

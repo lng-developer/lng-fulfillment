@@ -25,6 +25,7 @@ export function ShipmentStatus({ shipment }: { shipment: ShipmentListItem }) {
   return (
     <HoverCopy
       copyLabel="Sao chép lỗi"
+      popoverText="Nhấn để sao chép lỗi"
       copyValue={shipment.carrierIssue}
       tone="danger"
     >
@@ -32,7 +33,7 @@ export function ShipmentStatus({ shipment }: { shipment: ShipmentListItem }) {
         {badge}
         <span className="flex items-start gap-1 whitespace-normal text-[11px] font-medium leading-4 text-red-700">
           <AlertCircle className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
-          {shipment.carrierIssue.split(". ")[0]}
+          {shipment.carrierIssue}
         </span>
       </span>
     </HoverCopy>

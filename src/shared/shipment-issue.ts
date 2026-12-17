@@ -1,3 +1,13 @@
+const GKE_BAD_CREDENTIALS = "GKE Logistics báo sai tên đăng nhập hoặc mật khẩu. Kiểm tra tài khoản GKE trong Settings → Carrier Accounts.";
+const GKE_LOGIN_FAILED = "Không đăng nhập được vào GKE Logistics. Kiểm tra tài khoản GKE trong Settings → Carrier Accounts.";
+
+export function getGkeLoginIssue(detail: unknown): string {
+  const text = Array.isArray(detail) ? detail[0] : detail;
+  return typeof text === "string" && /^(wrong|invalid|incorrect) username or password[.!]?$/i.test(text.trim())
+    ? GKE_BAD_CREDENTIALS
+    : GKE_LOGIN_FAILED;
+}
+
 export function getCarrierGuidance(carrierCode: string | null | undefined, message: string): string | null {
   if (carrierCode === "VIETTEL_POST") {
     if (/sender address is invalid/i.test(message)) {
@@ -11,6 +21,7 @@ export function getCarrierGuidance(carrierCode: string | null | undefined, messa
     }
   }
   if (carrierCode === "GKE_LOGISTICS") {
+    if (message === GKE_BAD_CREDENTIALS || message === GKE_LOGIN_FAILED) return message;
     if (/余额不足|insufficient balance|not enough balance|không đủ số dư/i.test(message)) {
       return "Tài khoản GKE Logistics không đủ số dư. Nạp tiền vào tài khoản GKE rồi gửi lại đơn.";
     }
@@ -24,9 +35,14 @@ export function getCarrierGuidance(carrierCode: string | null | undefined, messa
 // Only expose curated guidance, not raw carrier response metadata.
 export function getShipmentIssue(shipment: { status?: string; carrierCode?: string | null; metadata?: unknown; trackingNumber?: string | null; carrierShipmentId?: string | null } | undefined): string | null {
   if (!shipment || !["FAILED_CREATE", "EXCEPTION"].includes(shipment.status ?? "")) return null;
-  const metadata = shipment.metadata as { carrier?: { message?: unknown; creationVerified?: unknown }; safe?: { message?: unknown; creationVerified?: unknown } } | null;
+  type Failure = { message?: unknown; creationVerified?: unknown; safeMetadata?: { detail?: unknown } };
+  const metadata = shipment.metadata as { carrier?: Failure; safe?: Failure } | null;
   const carrier = metadata?.carrier ?? metadata?.safe;
   const message = typeof carrier?.message === "string" ? carrier.message : "";
+  // Older login failures stored the reason separately from the generic message.
+  if (shipment.carrierCode === "GKE_LOGISTICS" && message === "GKE Logistics authentication failed.") {
+    return getGkeLoginIssue(carrier?.safeMetadata?.detail);
+  }
   if (shipment.carrierCode === "VIETTEL_POST" && shipment.status === "FAILED_CREATE" &&
       (shipment.trackingNumber || shipment.carrierShipmentId)) {
     return "Đã có mã vận đơn Viettel Post. Đồng bộ VP để đối soát, tránh gửi lại đơn trùng.";

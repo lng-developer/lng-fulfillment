@@ -10,6 +10,7 @@ import type {
   CreateCarrierShipmentInput,
 } from "@/modules/carrier/types";
 import { GKE_DEFAULT_PACKAGE_WEIGHT_KG } from "@/shared/gke-package";
+import { getGkeLoginIssue } from "@/shared/shipment-issue";
 
 const CARRIER_CODE = "GKE_LOGISTICS";
 const DEFAULT_BASE_URL = "https://order.gkelogistics.com/openapi/customer";
@@ -409,15 +410,16 @@ async function request(
       readString(envelope.detail) ??
       readString((envelope as Record<string, unknown>).msg) ??
       readString((envelope as Record<string, unknown>).message);
+    const retryable = response.status >= 500 || response.status === 429;
+    if (path === "auth/login/") {
+      // Upstream login failures must not expire the user's Fulfillment session.
+      throw carrierError("AUTHENTICATION_FAILED", getGkeLoginIssue(rawDetail), retryable, 502);
+    }
     const safeDetail = rawDetail ? rawDetail.slice(0, 300) : undefined;
     throw carrierError(
       unauthorized ? "AUTHENTICATION_FAILED" : "REMOTE_REJECTED",
-      path === "auth/login/"
-        ? "GKE Logistics authentication failed."
-        : safeDetail
-          ? `GKE Logistics rejected the request: ${safeDetail}`
-          : "GKE Logistics rejected the request.",
-      response.status >= 500 || response.status === 429,
+      safeDetail ? `GKE Logistics rejected the request: ${safeDetail}` : "GKE Logistics rejected the request.",
+      retryable,
       response.status || 502,
       safeDetail ? { detail: [safeDetail] } : undefined,
     );
