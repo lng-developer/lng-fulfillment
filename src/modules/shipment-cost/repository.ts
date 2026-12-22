@@ -5,6 +5,7 @@ import {
 } from "@/shared/fulfillment-search";
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/shared/db";
+import { currentTrackingNumber } from "@/shared/shipment-tracking";
 import type {
   ShipmentCostListItem,
   ShipmentCostListQuery,
@@ -95,6 +96,7 @@ export async function listShipmentCosts(
       },
       shipment: {
         select: {
+          status: true,
           carrierShipmentId: true,
           trackingNumber: true,
         },
@@ -107,8 +109,9 @@ export async function listShipmentCosts(
     orderNumber: row.order.orderNumber,
     externalOrderId: row.order.externalOrderId,
     sourceChannel: row.order.sourceChannel,
-    carrierShipmentId: row.shipment.carrierShipmentId,
-    trackingNumber: row.shipment.trackingNumber,
+    carrierShipmentId: row.shipment.status === "CANCELLED" && row.shipment.carrierShipmentId === row.shipment.trackingNumber
+      ? null : row.shipment.carrierShipmentId,
+    trackingNumber: currentTrackingNumber(row.shipment),
   }));
 }
 

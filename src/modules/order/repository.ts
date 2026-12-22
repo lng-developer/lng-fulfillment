@@ -1,5 +1,6 @@
 import { nextVpSubmission, readVpSubmission } from "@/shared/vp-submission";
 import { getShipmentIssue } from "@/shared/shipment-issue";
+import { currentTrackingNumber } from "@/shared/shipment-tracking";
 import { buildPortalFileLinks } from "@/shared/portal-file-links";
 import {
   normalizeFulfillmentSearch,
@@ -437,7 +438,7 @@ export async function listOrders(
     latestShipmentId: row.shipments[0]?.id ?? null,
     latestShipmentStatus: row.shipments[0]?.status ?? null,
     latestShipmentIssue: getShipmentIssue(row.shipments[0]),
-    latestTrackingNumber: row.shipments[0]?.trackingNumber ?? null,
+    latestTrackingNumber: currentTrackingNumber(row.shipments[0]),
     latestLabelUrl: row.shipments[0]?.labelUrl ?? null,
     latestCarrierAccountId: row.shipments[0]?.carrierAccountId ?? null,
     latestCarrierCode: row.shipments[0]?.carrierCode ?? null,

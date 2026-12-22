@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import type { OrderDetail, OrderListItem } from "@/types/orders";
+import { getOrderTrackingNumber } from "./presenters/orderPresenter";
 
 export function CancelYunModal({
   order,
@@ -20,8 +21,7 @@ export function CancelYunModal({
 }) {
   const [hasConfirmed, setHasConfirmed] = useState(false);
   const latestShipment = detail?.shipments?.[0] ?? null;
-  const trackingNumber =
-    order.trackingNumber ?? order.latestTrackingNumber ?? latestShipment?.trackingNumber ?? null;
+  const trackingNumber = getOrderTrackingNumber(order, detail);
   const waybill =
     order.carrierShipmentId ?? latestShipment?.carrierShipmentId ?? trackingNumber ?? "-";
 

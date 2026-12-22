@@ -8,6 +8,8 @@ import { useVpShipping, VpShippingProgress } from "./VpShippingProgress";
 import { VpBatchShipModal } from "./VpBatchShipModal";
 import { PrintLabelModal } from "./PrintLabelModal";
 import { OrdersFilterBar } from "./OrdersFilterBar";
+import { getOrderTrackingNumber } from "./presenters/orderPresenter";
+import { currentTrackingNumber } from "@/shared/shipment-tracking";
 import {
   hasGkeShipment,
   hasVpShipment,
@@ -318,6 +320,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
           return order;
         }
 
+        const tracking = shipmentPatch ? currentTrackingNumber(shipmentPatch) : getOrderTrackingNumber(order, null);
         return {
           ...order,
           status: result.orderStatus,
@@ -326,9 +329,9 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
           latestCarrierCode: shipmentPatch?.carrierCode ?? order.latestCarrierCode,
           latestShipmentStatus: shipmentPatch?.status ?? order.latestShipmentStatus,
           latestShipmentIssue: shipmentPatch ? (shipmentPatch.status === "EXCEPTION" ? "Vận đơn cần đối soát với hãng vận chuyển." : null) : order.latestShipmentIssue,
-          latestTrackingNumber: shipmentPatch?.trackingNumber ?? order.latestTrackingNumber,
+          latestTrackingNumber: tracking,
           latestLabelUrl: shipmentPatch?.labelUrl ?? (result.labelUrl ?? order.latestLabelUrl),
-          trackingNumber: shipmentPatch?.trackingNumber ?? (order.trackingNumber ?? null),
+          trackingNumber: tracking,
           carrierShipmentId: shipmentPatch?.carrierShipmentId ?? (order.carrierShipmentId ?? null),
           labelUrl: shipmentPatch?.labelUrl ?? (result.labelUrl ?? order.labelUrl ?? null),
           latestShipmentCarrier: shipmentPatch?.carrierCode ?? (order.latestShipmentCarrier ?? null),
@@ -387,7 +390,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
         toastError("VP đã trả mã nhưng vận đơn chưa được xác minh hoặc đang lỗi. Cần đối soát trước khi gửi lại.");
         return;
       }
-      const tracking = result.shipment?.trackingNumber;
+      const tracking = currentTrackingNumber(result.shipment);
 
       const labelUrl = result.shipment?.labelUrl;
 
@@ -830,11 +833,7 @@ export function OrdersTable({ role: roleProp }: { role?: Role }) {
                   const isExpanded = expandedRows[order.id] ?? false;
                   const isSelected = selectedIds.has(order.id);
                   const detail = detailCache[order.id] ?? null;
-                  const tracking =
-                    order.trackingNumber ??
-                    order.latestTrackingNumber ??
-                    detail?.shipments?.[0]?.trackingNumber ??
-                    null;
+                  const tracking = getOrderTrackingNumber(order, detail);
                   const firstShipment = detail?.shipments?.[0] as
                     | (Record<string, unknown> & { labelUrl?: string | null; trackingNumber?: string | null })
                     | undefined;

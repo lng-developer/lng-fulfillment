@@ -33,6 +33,13 @@ try {
 
  const ready=page.locator('tbody tr').filter({hasText:'ready-order'});
  assert.equal(await ready.getByRole('button',{name:'Ship',exact:true}).count(),1);
+ await page.evaluate(row=>{
+   window.testRows=[{...row,externalOrderId:'reset-order',latestShipmentId:'old',latestShipmentStatus:'CANCELLED',latestTrackingNumber:'OLD-TRACKING',latestShipmentIssue:null}];
+   window.render('OWNER','reset');
+ },rows[1]);
+ await page.locator('tbody tr').filter({hasText:'reset-order'}).getByRole('button',{name:'Ship',exact:true}).waitFor();
+ assert.equal(await page.getByText('OLD-TRACKING',{exact:true}).count(),0);
+ await page.evaluate(()=>{delete window.testRows;window.render('OWNER','after-reset');});
  await ready.locator('button').getByText(rows[1].latestShipmentIssue,{exact:true}).waitFor({timeout:3000});
  const gkeIssue = 'GKE Logistics báo sai tên đăng nhập hoặc mật khẩu. Kiểm tra tài khoản GKE trong Settings → Carrier Accounts.';
  await page.evaluate(({row,issue})=>{

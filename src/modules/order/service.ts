@@ -1,6 +1,7 @@
 import type { AuditActorType, OrderSourceChannel, OrderStatus } from "@prisma/client";
 import { recordApiKeyAuditLog, recordUserAuditLog } from "@/modules/audit";
 import { AppError } from "@/shared/errors";
+import { currentTrackingNumber } from "@/shared/shipment-tracking";
 import {
   countOrders,
   createPortalOrderWithItems,
@@ -305,7 +306,7 @@ function toOrderListItem(order: OrderDetail): OrderListItem {
     latestCarrierAccountId: latestShipment?.carrierAccountId ?? null,
     latestShipmentIssue: latestShipment?.issue ?? null,
     latestShipmentStatus: latestShipment?.status ?? null,
-    latestTrackingNumber: latestShipment?.trackingNumber ?? null,
+    latestTrackingNumber: currentTrackingNumber(latestShipment),
     latestLabelUrl: latestShipment?.labelUrl ?? null,
     latestShipmentCost: latestShipment?.cost ?? null,
     autoShipmentJob: order.autoShipmentJob ?? null,
@@ -492,7 +493,7 @@ export function buildOrdersCsv(orders: OrderDetail[]): string {
 
   for (const order of orders) {
     const latestShipment = order.shipments?.[0];
-    const trackingNumber = latestShipment?.trackingNumber ?? "";
+    const trackingNumber = currentTrackingNumber(latestShipment) ?? "";
     const carrierCode = latestShipment?.carrierCode ?? "";
     const labelUrl = latestShipment?.labelUrl ?? "";
 

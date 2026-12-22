@@ -10,6 +10,7 @@ import { confirmOrderShipped } from "@/lib/api/orders";
 import { toastError, toastSuccess } from "@/lib/toast";
 import { calculateShipmentCostEstimate } from "@/modules/shipment-cost/estimate";
 import type { OrderDetail, OrderListItem } from "@/types/orders";
+import { getOrderTrackingNumber } from "./presenters/orderPresenter";
 
 export function ConfirmShipModal({
   order,
@@ -29,8 +30,7 @@ export function ConfirmShipModal({
   const [heightCm, setHeightCm] = useState("");
   const latestShipment = detail?.shipments?.[0] ?? null;
   const labelUrl = order.labelUrl ?? order.latestLabelUrl ?? latestShipment?.labelUrl ?? null;
-  const trackingNumber =
-    order.trackingNumber ?? order.latestTrackingNumber ?? latestShipment?.trackingNumber ?? null;
+  const trackingNumber = getOrderTrackingNumber(order, detail);
   const actualPackage = useMemo(() => {
     const parsed = {
       weightKg: Number(weightKg),
