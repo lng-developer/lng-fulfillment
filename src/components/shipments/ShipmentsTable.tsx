@@ -110,7 +110,17 @@ export function ShipmentsTable({
           return;
         }
 
-        setShipments(response.data);
+        // Grouped results normally include only earlier attempts in history.
+        setShipments(response.data.map((shipment) =>
+          shipment.status === "CANCELLED" && shipment.trackingNumber
+            ? {
+                ...shipment,
+                trackingNumber: null,
+                carrierShipmentId: shipment.carrierShipmentId === shipment.trackingNumber ? null : shipment.carrierShipmentId,
+                history: [shipment, ...(shipment.history ?? [])],
+              }
+            : shipment,
+        ));
         setExpandedHistory({});
         setPagination({
           page: response.pagination.page,
@@ -356,7 +366,7 @@ export function ShipmentsTable({
                           </span>
                         </HoverCopy>
                       ) : (
-                        <span className="text-xs text-[#8c9196]">Chờ tracking</span>
+                        <span className="text-xs text-[#8c9196]">{shipment.status === "CANCELLED" ? "—" : "Chờ tracking"}</span>
                       )}
                     </td>
 

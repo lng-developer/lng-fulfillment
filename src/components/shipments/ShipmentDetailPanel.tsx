@@ -17,6 +17,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { LoadingSkeleton } from "@/components/ui/LoadingSkeleton";
 import { ShipmentStatus } from "./ShipmentHistory";
+import { currentTrackingNumber } from "@/shared/shipment-tracking";
 import { WarningBox } from "@/components/ui/WarningBox";
 import { getErrorMessage } from "@/lib/api/base";
 import {
@@ -190,7 +191,8 @@ export function ShipmentDetailPanel({
     shipment?.actualShipAt && shipment.portalTrackingSyncState === "SYNCED";
   const presentation = getCarrierPresentation(carrierCode);
   const carrierInfo = getCarrierInfo(shipment?.carrierCode);
-  const trackingUrl = shipment?.trackingNumber ? getTrackingUrl(shipment.trackingNumber) : null;
+  const trackingNumber = currentTrackingNumber(shipment);
+  const trackingUrl = trackingNumber ? getTrackingUrl(trackingNumber) : null;
 
 
 
@@ -212,7 +214,7 @@ export function ShipmentDetailPanel({
           ? [latestEvent.message, latestEvent.location].filter(Boolean).join(" - ")
           : null,
         status: response.tracking.status ?? response.shipment.status,
-        trackingNumber: response.shipment.trackingNumber,
+        trackingNumber: response.tracking.status === "CANCELLED" ? null : currentTrackingNumber(response.shipment),
       });
       setReloadKey((value) => value + 1);
       onChanged?.();
@@ -312,17 +314,17 @@ export function ShipmentDetailPanel({
                     </span>
                   </div>
 
-                  {shipment.trackingNumber ? (
+                  {trackingNumber ? (
                     <div className="grid gap-1 pt-2.5 border-t border-[#e1e3e5]/70">
                       <span className="text-[11px] text-[#6d7175] font-medium">Mã tra cứu (Tracking Number)</span>
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-mono text-sm font-bold text-[#202223] tracking-wide select-all">
-                          {shipment.trackingNumber}
+                          {trackingNumber}
                         </span>
                         <div className="flex items-center gap-1">
                           <CopyButton
                             label="Sao chép mã tracking"
-                            value={shipment.trackingNumber}
+                            value={trackingNumber}
                           />
                           {trackingUrl ? (
                             <a
@@ -420,7 +422,7 @@ export function ShipmentDetailPanel({
                     {trackingError}
                   </p>
                 ) : null}
-                <TrackingResultPanel result={trackingResult} />
+                {shipment.status !== "CANCELLED" && <TrackingResultPanel result={trackingResult} />}
               </PanelSection>
 
               {/* Sản phẩm trong kiện */}

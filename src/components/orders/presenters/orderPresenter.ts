@@ -104,16 +104,21 @@ export type OrderInspectorViewModel = {
   }>;
 };
 
+export function getOrderTrackingNumber(order: OrderListItem, detail: OrderDetail | null) {
+  const shipment = detail?.shipments?.[0];
+  const matches = !order.latestShipmentId || order.latestShipmentId === shipment?.id;
+  if (order.latestShipmentStatus === "CANCELLED" || (matches && shipment?.status === "CANCELLED")) {
+    return null;
+  }
+  return order.trackingNumber ?? order.latestTrackingNumber ?? (matches ? shipment?.trackingNumber ?? null : null);
+}
+
 export function toOrderInspectorViewModel(
   order: OrderListItem,
   detail: OrderDetail | null,
 ): OrderInspectorViewModel {
   const firstShipment = detail?.shipments?.[0];
-  const trackingNumber =
-    order.trackingNumber ??
-    order.latestTrackingNumber ??
-    firstShipment?.trackingNumber ??
-    null;
+  const trackingNumber = getOrderTrackingNumber(order, detail);
   const shipmentId = order.latestShipmentId ?? firstShipment?.id ?? null;
   const shipmentStatus = order.latestShipmentStatus ?? firstShipment?.status ?? null;
   const hasLabel = Boolean(
